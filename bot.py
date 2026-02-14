@@ -434,7 +434,7 @@ async def on_member_join(member: discord.Member):
         f"🌸 Hello I'm **B.L.O.S.S.O.M.**!!\n"
         f"Welcome, {member.mention}, to the **Omniverse Pirates**. Would you like to enroll in **Arcadia University?**\n"
         f"Your presence has been logged.\n"
-        f"Proceed to **Omniversal Laws**. Stay curious. Stay alive."
+        f"Proceed to <#1257479906770817030> then **Omniversal Laws**. Stay curious. Stay alive."
     )
     await channel.send(msg)
 
@@ -550,7 +550,7 @@ async def welcome_test(interaction: discord.Interaction):
         f"🌸 **B.L.O.S.S.O.M. Online**\n"
         f"Welcome, {interaction.user.mention}, to **Omniverse Pirates**. Would you like to enroll in **Arcadia University?**.\n"
         f"Your presence has been logged.\n"
-        f"Proceed to **Omniversal Laws**. Stay curious. Stay alive."
+        f"Proceed to <#1257479906770817030> then **Omniversal Laws**. Stay curious. Stay alive."
     )
     await interaction.response.send_message("🌸 Test welcome message sent.", ephemeral=True)
 
@@ -1217,3 +1217,4 @@ async def remove_admin(interaction: discord.Interaction, user: discord.Member):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
