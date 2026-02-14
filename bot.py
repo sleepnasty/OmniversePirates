@@ -1071,7 +1071,7 @@ async def whois(interaction: discord.Interaction, user: discord.Member):
 
         await interaction.response.send_message(msg)
 
-        @tree.command(name="ping_role", description="Mention a student role with a custom message (Admin only).",
+@tree.command(name="ping_role", description="Mention a student role with a custom message (Admin only).",
                       guild=TEST_GUILD)
         @app_commands.describe(
             role="Select the role to mention",
@@ -1217,4 +1217,5 @@ async def remove_admin(interaction: discord.Interaction, user: discord.Member):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
