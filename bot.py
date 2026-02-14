@@ -1,68 +1,3 @@
-"""
-B.L.O.S.S.O.M. Discord Bot (Arcadia University)
-===============================================
-
-✅ Copy/paste this entire file into PyCharm as: blossom_bot.py
-✅ Then run it.
-
-------------------------------------------------------------
-STEP-BY-STEP SETUP
-------------------------------------------------------------
-
-1) Create a Discord Application + Bot
-   - Discord Developer Portal -> New Application -> Bot -> Add Bot
-   - Copy the BOT TOKEN (keep it secret)
-
-2) Enable privileged intent (required for join announcements)
-   - Developer Portal -> Bot -> Privileged Gateway Intents
-   - ✅ SERVER MEMBERS INTENT = ON
-
-3) Invite the bot to your server
-   - OAuth2 -> URL Generator
-   - Scopes: bot, applications.commands
-   - Permissions: View Channels, Send Messages, Embed Links, Read Message History
-
-4) Install requirements in PyCharm terminal:
-   pip install -U discord.py python-dotenv
-
-5) Create a .env file next to this script with:
-   DISCORD_TOKEN=YOUR_TOKEN_HERE
-   GUILD_ID=YOUR_TEST_SERVER_GUILD_ID   (optional, recommended for fast slash sync)
-
-6) Files used:
-   ./data/blossom_lore.txt
-   ./data/students.json
-   ./data/config.json
-
-------------------------------------------------------------
-SLASH COMMANDS
-------------------------------------------------------------
-Core:
-- /ping
-- /helpblossom
-
-Lore:
-- /lore [section]
-- /lore_index
-- /search <query>
-- /timeline
-- /pantheon
-- /factions
-- /dorms
-
-Students:
-- /student <student_id|name>
-- /student_list [dorm]
-- /student_add ... (admin)
-- /student_note ... (admin)
-
-Welcome system:
-- /set_welcome_channel channel:#welcome (admin)
-- /get_welcome_channel
-- /welcome_test (admin)
-
-"""
-
 from __future__ import annotations
 
 import os
@@ -1217,3 +1152,4 @@ async def remove_admin(interaction: discord.Interaction, user: discord.Member):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
