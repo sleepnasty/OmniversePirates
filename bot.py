@@ -812,7 +812,11 @@ async def whoami(interaction: discord.Interaction):
         )
         return
 
-    await interaction.response.send_message(format_student(found), ephemeral=True)
+    # IMPORTANT: pass interaction.guild here
+    await interaction.response.send_message(
+        format_student(found, interaction.guild),
+        ephemeral=True
+    )
 
 @tree.command(name="clearance_check", description="Check a student's institutional clearance.", guild=TEST_GUILD)
 @app_commands.describe(key="Student ID or name")
@@ -1152,4 +1156,5 @@ async def remove_admin(interaction: discord.Interaction, user: discord.Member):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
