@@ -20,6 +20,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 LORE_PATH = os.path.join(DATA_DIR, "blossom_lore.txt")
 STUDENTS_PATH = os.path.join(DATA_DIR, "students.json")
 CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
+FACULTY_PATH = os.path.join(DATA_DIR, "faculty.json")
 
 MAX_DISCORD_MESSAGE = 1900  # keep under Discord 2000 limit safely
 
@@ -119,6 +120,67 @@ def save_config(cfg: Dict[str, Any]) -> None:
 def load_students() -> Dict[str, Any]:
     ensure_data_files()
     return load_json(STUDENTS_PATH)
+
+def load_faculty() -> Dict[str, Any]:
+    ensure_data_files()
+    if not os.path.exists(FACULTY_PATH):
+        # create empty faculty file if missing
+        write_json(FACULTY_PATH, {"faculty": []})
+    return load_json(FACULTY_PATH)
+
+
+def find_faculty(payload: Dict[str, Any], key: str) -> Optional[Dict[str, Any]]:
+    key_n = normalize(key)
+    for f in payload.get("faculty", []):
+        if normalize(f.get("faculty_id", "")) == key_n:
+            return f
+        if key_n and key_n in normalize(f.get("name", "")):
+            return f
+        if key_n and key_n in normalize(f.get("title", "")):
+            return f
+        if key_n and key_n in normalize(f.get("department", "")):
+            return f
+    return None
+
+
+def find_faculty_by_discord_id(payload: Dict[str, Any], discord_user_id: int) -> Optional[Dict[str, Any]]:
+    for f in payload.get("faculty", []):
+        if f.get("discord_user_id") == discord_user_id:
+            return f
+    return None
+
+
+def format_faculty(f: Dict[str, Any], guild: Optional[discord.Guild] = None) -> str:
+    assigned_text = "Not Assigned"
+    uid = f.get("discord_user_id")
+
+    if guild and uid:
+        member = guild.get_member(int(uid))
+        if member:
+            assigned_text = f"{member.mention} (`{member.id}`)"
+        else:
+            assigned_text = f"Unknown (`{uid}`)"
+
+    notes = f.get("notes", [])
+    notes_text = "\n".join([f"- {n}" for n in notes]) if notes else "- (none)"
+
+    return (
+        f"**🏛️ Faculty Profile: {f.get('name','(unknown)')}**\n"
+        f"Faculty ID: `{f.get('faculty_id','(none)')}`\n"
+        f"Assigned Discord User: {assigned_text}\n"
+        f"Title: {f.get('title','(unknown)')}\n"
+        f"Race: {f.get('race','(unknown)')}\n"
+        f"Epithet: {f.get('epithet','(unknown)')}\n"
+        f"Department: {f.get('department','(unknown)')}\n"
+        f"Aura: {f.get('aura','(unknown)')}\n"
+        f"Specialization: {f.get('specialization','(unknown)')}\n"
+        f"Clearance Level: {f.get('clearance_level','(unknown)')}\n"
+        f"Threat Tier: {f.get('threat_tier','(unknown)')}\n"
+        f"Divine Resonance: {f.get('divine_resonance','(unknown)')}\n"
+        f"Divine Signature: {f.get('divine_signature','(unknown)')}\n"
+        f"Office: {f.get('office_location','(unknown)')}\n"
+        f"\n**Notes**\n{notes_text}\n"
+    )
 
 
 # -----------------------------
@@ -413,6 +475,16 @@ async def helpblossom(interaction: discord.Interaction):
         "- `/whois user:@user` — View which student is assigned to a user\n"
         "- `/student_add ...` *(admin)* — Add or update a student profile\n"
         "- `/student_note key:<student_id|name> note:<text>` *(admin)* — Append a note to a student\n\n"
+       
+        "**Faculty**\n"
+        "- `/faculty <faculty_id|name|title|department>` — View a faculty profile\n"
+        "- `/faculty_list [department]` — List faculty (optional department filter)\n"
+        "- `/assign_faculty user:@user key:<faculty_id|name>` *(admin)* — Link a Discord user to faculty\n"
+        "- `/whois_faculty user:@user` — See which faculty is assigned to a user\n"
+        "- `/whoami_staff` — View your assigned faculty profile\n"
+        "- `/faculty_add ...` *(admin)* — Add or update a faculty profile\n"
+        "- `/faculty_note key:<faculty_id|name> note:<text>` *(admin)* — Append a note to faculty\n"
+        "- `/staff_scan key:<faculty_id|name|department>` — Divine resonance + threat scan for faculty\n\n"
 
         "**Diagnostics & Intelligence**\n"
         "- `/gauntlet_status` — Run gauntlet diagnostics\n"
@@ -1149,6 +1221,266 @@ async def remove_admin(interaction: discord.Interaction, user: discord.Member):
         ephemeral=True
     )
 
+@tree.command(name="faculty", description="View a faculty profile by ID, name, title, or department.", guild=TEST_GUILD)
+@app_commands.describe(key="Faculty ID (AF-####) or part of name/title/department")
+async def faculty(interaction: discord.Interaction, key: str):
+    payload = load_faculty()
+    f = find_faculty(payload, key)
+
+    if not f:
+        await interaction.response.send_message(
+            f"🌸 Faculty not found for: **{key}**\nTry `/faculty_list`.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.send_message(format_faculty(f, interaction.guild), ephemeral=True)
+
+@tree.command(name="faculty_list", description="List faculty (optionally filter by department).", guild=TEST_GUILD)
+@app_commands.describe(department="Optional filter (e.g., Combat Studies, Student Affairs)")
+async def faculty_list(interaction: discord.Interaction, department: Optional[str] = None):
+    payload = load_faculty()
+    faculty_list_data = payload.get("faculty", [])
+
+    if department:
+        dep_n = normalize(department)
+        faculty_list_data = [f for f in faculty_list_data if dep_n in normalize(f.get("department", ""))]
+
+    if not faculty_list_data:
+        await interaction.response.send_message("🌸 No faculty found (with that filter).", ephemeral=True)
+        return
+
+    lines = ["**🏛️ Faculty Directory**"]
+    for f in faculty_list_data[:80]:
+        lines.append(f"- `{f.get('faculty_id','(none)')}` — {f.get('name','(unknown)')} ({f.get('title','?' )}) — {f.get('department','?')}")
+
+    msg = "\n".join(lines)
+    for c in chunk_text(msg, MAX_DISCORD_MESSAGE):
+        if not interaction.response.is_done():
+            await interaction.response.send_message(c, ephemeral=True)
+        else:
+            await interaction.followup.send(c, ephemeral=True)
+
+@tree.command(name="assign_faculty", description="Assign a faculty profile to a Discord user (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(user="Select the Discord user to assign", key="Faculty ID or name/title")
+async def assign_faculty(interaction: discord.Interaction, user: discord.Member, key: str):
+    if not is_admin(interaction):  # or is_bot_admin(interaction) if you switched
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    payload = load_faculty()
+    f = find_faculty(payload, key)
+
+    if not f:
+        await interaction.response.send_message("🌸 Faculty not found.", ephemeral=True)
+        return
+
+    f["discord_user_id"] = user.id
+    write_json(FACULTY_PATH, payload)
+
+    await interaction.response.send_message(
+        f"🏛️ Faculty **{f['name']}** has been assigned to {user.mention}.",
+        ephemeral=True
+    )
+
+@tree.command(name="whois_faculty", description="Lookup which faculty profile is assigned to a Discord user.", guild=TEST_GUILD)
+@app_commands.describe(user="Select a Discord user")
+async def whois_faculty(interaction: discord.Interaction, user: discord.Member):
+    payload = load_faculty()
+    f = find_faculty_by_discord_id(payload, user.id)
+
+    if not f:
+        await interaction.response.send_message(
+            f"🌸 No faculty profile is assigned to {user.mention}.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.send_message(format_faculty(f, interaction.guild), ephemeral=True)
+
+# -----------------------------
+# /faculty_add (Admin) — add or update faculty
+# -----------------------------
+@tree.command(name="faculty_add", description="Add or update a faculty profile (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(
+    faculty_id="Format: AF-#### (e.g., AF-0101)",
+    name="Full name",
+    title="Role/title (e.g., Professor of Magical Theory)",
+    race="Race/species",
+    epithet="Epithet or nickname",
+    department="Department name",
+    aura="Aura description",
+    specialization="Teaching specialties",
+    clearance_level="1-5",
+    threat_tier="1-5",
+    divine_resonance="0-100",
+    divine_signature="Creation/Destruction/Chaos/Life/Death/Weave/etc.",
+    office_location="Office location",
+    discord_user="Optional: assign a Discord user to this faculty profile"
+)
+async def faculty_add(
+    interaction: discord.Interaction,
+    faculty_id: str,
+    name: str,
+    title: str,
+    race: str,
+    epithet: str,
+    department: str,
+    aura: str,
+    specialization: str,
+    clearance_level: int = 1,
+    threat_tier: int = 1,
+    divine_resonance: int = 0,
+    divine_signature: str = "Unknown",
+    office_location: str = "Unknown",
+    discord_user: Optional[discord.Member] = None
+):
+    if not is_admin(interaction):  # swap to is_bot_admin(interaction) if you use bot admins
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    payload = load_faculty()
+    faculty_list = payload.get("faculty", [])
+
+    # Find existing by faculty_id
+    existing = None
+    fid_n = normalize(faculty_id)
+    for f in faculty_list:
+        if normalize(f.get("faculty_id", "")) == fid_n:
+            existing = f
+            break
+
+    profile = {
+        "faculty_id": faculty_id,
+        "name": name,
+        "title": title,
+        "race": race,
+        "epithet": epithet,
+        "department": department,
+        "aura": aura,
+        "specialization": specialization,
+        "clearance_level": int(clearance_level),
+        "threat_tier": int(threat_tier),
+        "divine_resonance": int(divine_resonance),
+        "divine_signature": divine_signature,
+        "office_location": office_location,
+        "discord_user_id": discord_user.id if discord_user else None
+    }
+
+    if existing:
+        notes = existing.get("notes", [])
+        existing.update(profile)
+        existing["notes"] = notes
+        action = "updated"
+    else:
+        profile["notes"] = []
+        faculty_list.append(profile)
+        payload["faculty"] = faculty_list
+        action = "added"
+
+    write_json(FACULTY_PATH, payload)
+    await interaction.response.send_message(
+        f"🏛️ Faculty {action}: `{faculty_id}` — {name}",
+        ephemeral=True
+    )
+
+
+# -----------------------------
+# /faculty_note (Admin) — append note
+# -----------------------------
+
+@tree.command(name="faculty_note", description="Append a note to a faculty profile (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(key="Faculty ID or name/title", note="Note to append")
+async def faculty_note(interaction: discord.Interaction, key: str, note: str):
+    if not is_admin(interaction):  # swap to is_bot_admin(interaction) if you use bot admins
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    payload = load_faculty()
+    f = find_faculty(payload, key)
+
+    if not f:
+        await interaction.response.send_message(f"🌸 Faculty not found for: **{key}**", ephemeral=True)
+        return
+
+    f.setdefault("notes", []).append(note)
+    write_json(FACULTY_PATH, payload)
+
+    await interaction.response.send_message(
+        f"🏛️ Note appended to `{f.get('faculty_id','(none)')}` — {f.get('name','(unknown)')}",
+        ephemeral=True
+    )
+
+
+# -----------------------------
+# /staff_scan — faculty divine resonance + threat tier scan
+# -----------------------------
+
+@tree.command(name="staff_scan", description="Scan faculty for divine resonance and threat tier.", guild=TEST_GUILD)
+@app_commands.describe(key="Faculty ID, name, title, or department")
+async def staff_scan(interaction: discord.Interaction, key: str):
+    payload = load_faculty()
+    f = find_faculty(payload, key)
+
+    if not f:
+        await interaction.response.send_message(
+            f"🌸 Faculty not found for: **{key}**",
+            ephemeral=True
+        )
+        return
+
+    resonance = int(f.get("divine_resonance", 0))
+    threat = int(f.get("threat_tier", 1))
+    signature = f.get("divine_signature", "Unknown")
+    clearance = f.get("clearance_level", "Unknown")
+
+    flags = []
+    if resonance >= 40:
+        flags.append("⚠ Elevated divine proximity")
+    if threat >= 4:
+        flags.append("⚠ High institutional threat potential")
+    if str(clearance) in ["5", "4"]:
+        flags.append("🔒 High clearance subject")
+
+    flag_text = "\n".join(flags) if flags else "No elevated flags detected."
+
+    msg = (
+        f"🏛️ **B.L.O.S.S.O.M. Staff Scan**\n\n"
+        f"Name: **{f.get('name','(unknown)')}**\n"
+        f"Faculty ID: `{f.get('faculty_id','(none)')}`\n"
+        f"Title: {f.get('title','(unknown)')}\n"
+        f"Department: {f.get('department','(unknown)')}\n\n"
+        f"Divine Resonance: **{resonance}%**\n"
+        f"Divine Signature: **{signature}**\n"
+        f"Threat Tier: **{threat}**\n"
+        f"Clearance Level: **{clearance}**\n\n"
+        f"**Flags**\n{flag_text}"
+    )
+
+    await interaction.response.send_message(msg, ephemeral=True)
+
+
+# -----------------------------
+# /whoami_staff — show staff profile assigned to the caller
+# -----------------------------
+
+@tree.command(name="whoami_staff", description="View your assigned faculty profile (if any).", guild=TEST_GUILD)
+async def whoami_staff(interaction: discord.Interaction):
+    payload = load_faculty()
+    f = find_faculty_by_discord_id(payload, interaction.user.id)
+
+    if not f:
+        await interaction.response.send_message(
+            "🌸 No faculty profile assigned to you.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.send_message(
+        format_faculty(f, interaction.guild),
+        ephemeral=True
+    )
+
 
 # -----------------------------
 # RUN
@@ -1156,5 +1488,6 @@ async def remove_admin(interaction: discord.Interaction, user: discord.Member):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
