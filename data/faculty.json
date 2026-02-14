@@ -1,0 +1,172 @@
+{
+  "faculty": [
+    {
+      "faculty_id": "AF-0001",
+      "name": "Yomindre D. Garrick",
+      "title": "Headmaster",
+      "race": "Primordial",
+      "epithet": "Primordial of Creation",
+      "department": "Institutional Oversight",
+      "aura": "Creation / Sakura Light",
+      "specialization": "Reality Stabilization, Divine Balance",
+      "clearance_level": 5,
+      "threat_tier": 5,
+      "divine_resonance": 100,
+      "divine_signature": "Creation",
+      "discord_user_id": null,
+      "office_location": "Sakura Root Tower — Top Floor",
+      "notes": [
+        "Primary stabilizing force of Arcadia.",
+        "Root-level override authority.",
+        "Direct resonance link to Sakura Core."
+      ]
+    },
+    {
+      "faculty_id": "AF-0002",
+      "name": "Mira K. Garrick",
+      "title": "Dean of Students",
+      "race": "Primordial",
+      "epithet": "Primordial of Destruction",
+      "department": "Student Affairs",
+      "aura": "Obsidian Flame",
+      "specialization": "Destruction Theory, Renewal Through Collapse",
+      "clearance_level": 5,
+      "threat_tier": 5,
+      "divine_resonance": 100,
+      "divine_signature": "Destruction",
+      "discord_user_id": null,
+      "office_location": "Administrative Wing",
+      "notes": [
+        "Maintains emotional and structural discipline.",
+        "Aura suppresses chaos in large crowds.",
+        "Exhibits dual mercy/ferocity response."
+      ]
+    },
+    {
+      "faculty_id": "AF-0101",
+      "name": "Professor Lyra Everlight",
+      "title": "Professor of Magical Theory",
+      "race": "Half-Elf",
+      "epithet": "The Warden of Wards",
+      "department": "Arcane Foundations",
+      "aura": "Golden Prism Shield",
+      "specialization": "Abjuration, Magical Protection",
+      "clearance_level": 4,
+      "threat_tier": 3,
+      "divine_resonance": 18,
+      "divine_signature": "Weave-aligned",
+      "discord_user_id": null,
+      "office_location": "Arcane Hall — Room 101",
+      "notes": [
+        "Leads Everlight Society.",
+        "Specializes in advanced ward matrices.",
+        "Trusted with restricted archive access."
+      ]
+    },
+    {
+      "faculty_id": "AF-0102",
+      "name": "Professor Kalthazar Drakkar",
+      "title": "Professor of Arcane Combat",
+      "race": "Bronze Dragonborn",
+      "epithet": "The War Strategist",
+      "department": "Combat Studies",
+      "aura": "Electric Bronze Storm",
+      "specialization": "War Magic, Tactical Casting",
+      "clearance_level": 3,
+      "threat_tier": 4,
+      "divine_resonance": 12,
+      "divine_signature": "Neutral",
+      "discord_user_id": null,
+      "office_location": "Battle Arena Complex",
+      "notes": [
+        "Battle-tested veteran.",
+        "Strict, disciplined instruction style.",
+        "Simulated battlefield architect."
+      ]
+    },
+    {
+      "faculty_id": "AF-0103",
+      "name": "Professor Elisande Faelan",
+      "title": "Professor of Magical Creatures",
+      "race": "High Elf",
+      "epithet": "The Beast Whisperer",
+      "department": "Creature Studies",
+      "aura": "Emerald Bloom",
+      "specialization": "Exotic Familiars, Evolutionary Arcana",
+      "clearance_level": 3,
+      "threat_tier": 2,
+      "divine_resonance": 22,
+      "divine_signature": "Life-adjacent",
+      "discord_user_id": null,
+      "office_location": "Creature Sanctum",
+      "notes": [
+        "Supervises magical egg selection.",
+        "Researches creature evolution trees.",
+        "Has bonded with over 20 rare familiars."
+      ]
+    },
+    {
+      "faculty_id": "AF-0104",
+      "name": "Professor Cassandra Verdun",
+      "title": "Quartermaster",
+      "race": "Tiefling",
+      "epithet": "Keeper of Relics",
+      "department": "Arcane Logistics",
+      "aura": "Crimson Ember",
+      "specialization": "Relic Distribution, Artifact Ethics",
+      "clearance_level": 4,
+      "threat_tier": 3,
+      "divine_resonance": 9,
+      "divine_signature": "Neutral",
+      "discord_user_id": null,
+      "office_location": "Relic Vault",
+      "notes": [
+        "Manages restricted magical inventory.",
+        "Tracks artifact resonance shifts.",
+        "Has access to Ebony Spire fragments."
+      ]
+    },
+    {
+      "faculty_id": "AF-0201",
+      "name": "Zira \"Savage Woman\" Stardust",
+      "title": "Professor of Combat Mastery",
+      "race": "Pixie",
+      "epithet": "Savage Woman",
+      "department": "Advanced Combat",
+      "aura": "Neon Pink Fury",
+      "specialization": "Arcane Firearms & Blade Combat",
+      "clearance_level": 3,
+      "threat_tier": 4,
+      "divine_resonance": 15,
+      "divine_signature": "Chaos-adjacent",
+      "discord_user_id": null,
+      "office_location": "Combat Dome",
+      "notes": [
+        "Wields legendary revolver + custom katana.",
+        "Unpredictable teaching style.",
+        "Encourages explosive growth through combat."
+      ]
+    },
+    {
+      "faculty_id": "AF-0301",
+      "name": "Mae Silvers",
+      "title": "Chief Arcane Engineer",
+      "race": "Human",
+      "epithet": "Architect of Blossom",
+      "department": "Techno-Arcane Engineering",
+      "aura": "Holographic Sakura Circuitry",
+      "specialization": "Gauntlet Engineering, Sentient AI",
+      "clearance_level": 5,
+      "threat_tier": 4,
+      "divine_resonance": 34,
+      "divine_signature": "Weave-synchronized",
+      "discord_user_id": null,
+      "office_location": "Innovation Lab",
+      "notes": [
+        "Creator of B.L.O.S.S.O.M.",
+        "Integrated Weave shard into gauntlet core.",
+        "Has partial Mother Root access."
+      ]
+    }
+  ]
+}
