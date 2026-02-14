@@ -1,7 +1,7 @@
 {
   "students": [
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-2045-8891",
       "name": "Astrid Nova",
       "year": 2,
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-1173-4420",
       "name": "SheKai Duskbringer",
       "year": 2,
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-3349-7712",
       "name": "Mandela Aflextore",
       "year": 2,
@@ -84,7 +84,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-9901-5528",
       "name": "Nyx T BlackHeart",
       "year": 2,
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-5518-6610",
       "name": "Nox Mortemutter",
       "year": 2,
@@ -140,7 +140,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-7732-9084",
       "name": "Isla Brambletide",
       "year": 2,
@@ -167,7 +167,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-6421-3359",
       "name": "Kaelin Vox",
       "year": 2,
@@ -194,7 +194,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-2184-9902",
       "name": "Nyssa Emberwake",
       "year": 2,
@@ -221,7 +221,7 @@
       ]
     },
     {
-      "discord_user_id": null,
+      "discord_user_id": ,
       "student_id": "AU-8899-1203",
       "name": "Eryndor Vale",
       "year": 2,
@@ -275,4 +275,5 @@
       ]
     }
   ]
+
 }
