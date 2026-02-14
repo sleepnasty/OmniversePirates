@@ -1,0 +1,1219 @@
+"""
+B.L.O.S.S.O.M. Discord Bot (Arcadia University)
+===============================================
+
+✅ Copy/paste this entire file into PyCharm as: blossom_bot.py
+✅ Then run it.
+
+------------------------------------------------------------
+STEP-BY-STEP SETUP
+------------------------------------------------------------
+
+1) Create a Discord Application + Bot
+   - Discord Developer Portal -> New Application -> Bot -> Add Bot
+   - Copy the BOT TOKEN (keep it secret)
+
+2) Enable privileged intent (required for join announcements)
+   - Developer Portal -> Bot -> Privileged Gateway Intents
+   - ✅ SERVER MEMBERS INTENT = ON
+
+3) Invite the bot to your server
+   - OAuth2 -> URL Generator
+   - Scopes: bot, applications.commands
+   - Permissions: View Channels, Send Messages, Embed Links, Read Message History
+
+4) Install requirements in PyCharm terminal:
+   pip install -U discord.py python-dotenv
+
+5) Create a .env file next to this script with:
+   DISCORD_TOKEN=YOUR_TOKEN_HERE
+   GUILD_ID=YOUR_TEST_SERVER_GUILD_ID   (optional, recommended for fast slash sync)
+
+6) Files used:
+   ./data/blossom_lore.txt
+   ./data/students.json
+   ./data/config.json
+
+------------------------------------------------------------
+SLASH COMMANDS
+------------------------------------------------------------
+Core:
+- /ping
+- /helpblossom
+
+Lore:
+- /lore [section]
+- /lore_index
+- /search <query>
+- /timeline
+- /pantheon
+- /factions
+- /dorms
+
+Students:
+- /student <student_id|name>
+- /student_list [dorm]
+- /student_add ... (admin)
+- /student_note ... (admin)
+
+Welcome system:
+- /set_welcome_channel channel:#welcome (admin)
+- /get_welcome_channel
+- /welcome_test (admin)
+
+"""
+
+from __future__ import annotations
+
+import os
+import json
+import re
+import random
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+import discord
+from discord import app_commands
+from dotenv import load_dotenv
+
+
+# -----------------------------
+# CONFIG / FILE PATHS
+# -----------------------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+LORE_PATH = os.path.join(DATA_DIR, "blossom_lore.txt")
+STUDENTS_PATH = os.path.join(DATA_DIR, "students.json")
+CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
+
+MAX_DISCORD_MESSAGE = 1900  # keep under Discord 2000 limit safely
+
+
+# -----------------------------
+# FILE HELPERS
+# -----------------------------
+def is_bot_admin(interaction: discord.Interaction) -> bool:
+    cfg = load_config()
+    bot_admins = cfg.get("bot_admins", [])
+
+    # Allow Discord server admins automatically
+    if interaction.user.guild_permissions.administrator:
+        return True
+
+    return interaction.user.id in bot_admins
+
+
+def ensure_data_files() -> None:
+    os.makedirs(DATA_DIR, exist_ok=True)
+
+    if not os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump({"welcome_channel_id": None}, f, indent=2)
+
+    if not os.path.exists(LORE_PATH):
+        starter = (
+            "B.L.O.S.S.O.M. MASTER LORE ARCHIVE\n"
+            "=========================\n\n"
+            "SECTION I — ARCADIA UNIVERSITY OVERVIEW\n"
+            "- Arcadia University is a techno-arcane institution in the city of Blossom.\n\n"
+            "SECTION II — THE TIMELINE REWRITE EVENT\n"
+            "- Arcadia exists in a rewritten timeline.\n\n"
+            "SECTION III — THE GARRICIAN PANTHEON\n"
+            "- Yomindre (Creation), Mira (Destruction), Nina (Magic)\n\n"
+            "SECTION VI — FACTIONS\n"
+            "- Obsidian Circle, Blossomfall Brotherhood, Honey Pirates, Everlight Society\n\n"
+            "SECTION XVI — GARRICIAN HISTORICAL TIMELINE\n"
+            "- Mythic → Pirate Era → Modern Arcadia\n"
+        )
+        with open(LORE_PATH, "w", encoding="utf-8") as f:
+            f.write(starter)
+
+    if not os.path.exists(STUDENTS_PATH):
+        example = {
+            "students": [
+                {
+                    "Assigned Discord User: {assigned_text}\n"
+                    "student_id": "AU-1234-5678",
+                    "name": "Nyx T BlackHeart",
+                    "year": 2,
+                    "dorm": "Vanguard Towers",
+                    "aura": "Umbral / Shadow",
+                    "specialization": "Umbral Magic",
+                    "gpa": "3.2",
+                    "stress_index": 41,
+                    "divine_resonance": 7,
+                    "corruption_risk": 12,
+                    "risk_tier": 2,
+                    "faction_affiliation": "None",
+                    "psych_profile": "Guarded. Emotionally compartmentalized.",
+                    "notes": [
+                        "Blood splatter incident on door reported. Status: under investigation."
+                    ]
+                }
+            ]
+        }
+        with open(STUDENTS_PATH, "w", encoding="utf-8") as f:
+            json.dump(example, f, indent=2, ensure_ascii=False)
+
+
+def read_text(path: str) -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def load_json(path: str) -> Dict[str, Any]:
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_json(path: str, payload: Dict[str, Any]) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+
+
+def load_config() -> Dict[str, Any]:
+    ensure_data_files()
+    return load_json(CONFIG_PATH)
+
+
+def save_config(cfg: Dict[str, Any]) -> None:
+    ensure_data_files()
+    write_json(CONFIG_PATH, cfg)
+
+
+def load_students() -> Dict[str, Any]:
+    ensure_data_files()
+    return load_json(STUDENTS_PATH)
+
+
+# -----------------------------
+# DISCORD UTILITIES
+# -----------------------------
+def chunk_text(text: str, limit: int = MAX_DISCORD_MESSAGE) -> List[str]:
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return [text] if text else [""]
+
+    chunks: List[str] = []
+    start = 0
+    while start < len(text):
+        end = min(start + limit, len(text))
+        newline = text.rfind("\n", start, end)
+        if newline != -1 and newline > start + 200:
+            end = newline
+        chunks.append(text[start:end].strip())
+        start = end
+    return [c for c in chunks if c]
+
+
+def normalize(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "")).strip().lower()
+
+
+def is_admin(interaction: discord.Interaction) -> bool:
+    if not interaction.user or not isinstance(interaction.user, discord.Member):
+        return False
+    return interaction.user.guild_permissions.manage_guild or interaction.user.guild_permissions.administrator
+
+
+# -----------------------------
+# LORE PARSING / SEARCH
+# -----------------------------
+SECTION_HEADER_RE = re.compile(r"^SECTION\s+([IVXLC]+)\s+—\s+(.+)$", re.MULTILINE)
+
+
+@dataclass
+class LoreSection:
+    roman: str
+    title: str
+    body: str
+
+
+def parse_lore_sections(lore_text: str) -> List[LoreSection]:
+    matches = list(SECTION_HEADER_RE.finditer(lore_text))
+    if not matches:
+        return [LoreSection(roman="I", title="FULL", body=lore_text.strip())]
+
+    sections: List[LoreSection] = []
+    for i, m in enumerate(matches):
+        start = m.end()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(lore_text)
+        sections.append(
+            LoreSection(
+                roman=m.group(1).strip(),
+                title=m.group(2).strip(),
+                body=lore_text[start:end].strip(),
+            )
+        )
+    return sections
+
+
+def find_section(sections: List[LoreSection], query: str) -> Optional[LoreSection]:
+    q = normalize(query)
+    for s in sections:
+        if normalize(s.roman) == q:
+            return s
+        if q and q in normalize(s.title):
+            return s
+        if q and normalize(f"{s.roman} {s.title}") == q:
+            return s
+    return None
+
+
+def find_section_by_keywords(sections: List[LoreSection], keywords: List[str]) -> Optional[LoreSection]:
+    keys = [normalize(k) for k in keywords if k]
+    for s in sections:
+        title = normalize(s.title)
+        if any(k in title for k in keys):
+            return s
+    return None
+
+
+def search_lore(lore_text: str, query: str, max_hits: int = 8) -> List[Tuple[str, str]]:
+    q = normalize(query)
+    if not q:
+        return []
+
+    sections = parse_lore_sections(lore_text)
+    hits: List[Tuple[str, str]] = []
+
+    def best_snippet(text: str, needle: str, window: int = 220) -> Optional[str]:
+        low = text.lower()
+        idx = low.find(needle)
+        if idx == -1:
+            return None
+        start = max(0, idx - window)
+        end = min(len(text), idx + len(needle) + window)
+        snippet = text[start:end].strip().replace("\n", " ")
+        if start > 0:
+            snippet = "… " + snippet
+        if end < len(text):
+            snippet = snippet + " …"
+        return snippet
+
+    for s in sections:
+        where = f"SECTION {s.roman} — {s.title}"
+        snip = best_snippet(s.body, q)
+        if snip:
+            hits.append((where, snip))
+        if len(hits) >= max_hits:
+            break
+
+    if not hits:
+        tokens = [t for t in re.split(r"[^a-zA-Z0-9]+", q) if len(t) >= 3]
+        for s in sections:
+            where = f"SECTION {s.roman} — {s.title}"
+            for t in tokens:
+                snip = best_snippet(s.body, t)
+                if snip:
+                    hits.append((where, snip))
+                    break
+            if len(hits) >= max_hits:
+                break
+
+    return hits
+
+
+# -----------------------------
+# STUDENT LOOKUP
+# -----------------------------
+def find_student(payload: Dict[str, Any], key: str) -> Optional[Dict[str, Any]]:
+    key_n = normalize(key)
+    for s in payload.get("students", []):
+        if normalize(s.get("student_id", "")) == key_n:
+            return s
+        if key_n and key_n in normalize(s.get("name", "")):
+            return s
+    return None
+
+
+def format_student(s: Dict[str, Any], guild: Optional[discord.Guild] = None) -> str:
+    assigned_text = "Not Assigned"
+    discord_user_id = s.get("discord_user_id")
+
+    if guild and discord_user_id:
+        member = guild.get_member(int(discord_user_id))
+        if member:
+            assigned_text = f"{member.mention} (`{member.id}`)"
+        else:
+            assigned_text = f"Unknown (`{discord_user_id}`)"
+
+    notes = s.get("notes", [])
+    notes_text = "\n".join([f"- {n}" for n in notes]) if notes else "- (none)"
+
+    return (
+        f"**🌸 Student Profile: {s.get('name','(unknown)')}**\n"
+        f"ID: `{s.get('student_id','(none)')}`\n"
+        f"Assigned Discord User: {assigned_text}\n"
+        f"Year: {s.get('year','?')}\n"
+        f"Dorm: {s.get('dorm','(unknown)')}\n"
+        f"Room: {s.get('room','(unknown)')}\n"
+        f"Aura: {s.get('aura','(unknown)')}\n"
+        f"Specialization: {s.get('specialization','(unknown)')}\n"
+        f"GPA: {s.get('gpa','(unknown)')}\n"
+        f"Stress Index: {s.get('stress_index','(unknown)')}\n"
+        f"Divine Resonance: {s.get('divine_resonance','(unknown)')}\n"
+        f"Divine Signature: {s.get('divine_signature','(unknown)')}\n"
+        f"Corruption Risk: {s.get('corruption_risk','(unknown)')}\n"
+        f"Risk Tier: {s.get('risk_tier','(unknown)')}\n"
+        f"Rewrite Sensitivity: {s.get('rewrite_sensitivity','(unknown)')}\n"
+        f"Death Probability: {s.get('death_probability','(unknown)')}\n"
+        f"Burnout Risk: {s.get('burnout_risk','(unknown)')}\n"
+        f"Faction Affiliation: {s.get('faction_affiliation','(unknown)')}\n"
+        f"Faction Probability: {s.get('faction_probability','(unknown)')}\n"
+        f"\n**Notes**\n{notes_text}\n"
+    )
+
+
+def generate_au_id(payload: Dict[str, Any]) -> str:
+    # Generate AU-####-####, avoid duplicates.
+    existing = {normalize(s.get("student_id", "")) for s in payload.get("students", [])}
+    while True:
+        au_id = f"AU-{random.randint(1000,9999)}-{random.randint(1000,9999)}"
+        if normalize(au_id) not in existing:
+            return au_id
+
+
+# -----------------------------
+# DISCORD BOT SETUP
+# -----------------------------
+load_dotenv()
+TOKEN = os.getenv("DISCORD_TOKEN", "").strip()
+GUILD_ID = os.getenv("GUILD_ID", "").strip()
+
+if not TOKEN:
+    raise RuntimeError("Missing DISCORD_TOKEN. Create a .env file with DISCORD_TOKEN=YOUR_TOKEN")
+
+TEST_GUILD: Optional[discord.Object] = None
+if GUILD_ID.isdigit():
+    TEST_GUILD = discord.Object(id=int(GUILD_ID))
+
+intents = discord.Intents.default()
+intents.members = True  # REQUIRED for on_member_join
+client = discord.Client(intents=intents)
+tree = app_commands.CommandTree(client)
+
+
+@client.event
+async def on_ready():
+    ensure_data_files()
+
+    # Sync commands (fast on a single guild if GUILD_ID is set)
+    try:
+        if TEST_GUILD:
+            synced = await tree.sync(guild=TEST_GUILD)
+            print(f"[READY] Synced {len(synced)} commands to guild {GUILD_ID}")
+        else:
+            synced = await tree.sync()
+            print(f"[READY] Synced {len(synced)} commands globally")
+    except Exception as e:
+        print(f"[SYNC ERROR] {e}")
+
+    print(f"[READY] Logged in as {client.user}")
+
+
+# -----------------------------
+# WELCOME ANNOUNCEMENTS
+# -----------------------------
+@client.event
+async def on_member_join(member: discord.Member):
+    cfg = load_config()
+    channel_id = cfg.get("welcome_channel_id")
+
+    channel = None
+    if isinstance(channel_id, int):
+        channel = member.guild.get_channel(channel_id)
+
+    # fallback
+    if channel is None:
+        channel = member.guild.system_channel
+    if channel is None:
+        return
+
+    msg = (
+        f"🌸 Hello I'm **B.L.O.S.S.O.M.**!!\n"
+        f"Welcome, {member.mention}, to the **Omniverse Pirates**. Would you like to enroll in **Arcadia University?**\n"
+        f"Your presence has been logged.\n"
+        f"Proceed to **Omniversal Laws**. Stay curious. Stay alive."
+    )
+    await channel.send(msg)
+
+
+# -----------------------------
+# SLASH COMMANDS — CORE
+# -----------------------------
+@tree.command(name="ping", description="Check if B.L.O.S.S.O.M. is online.", guild=TEST_GUILD)
+async def ping(interaction: discord.Interaction):
+    await interaction.response.send_message("🌸 B.L.O.S.S.O.M. online. Systems stable.")
+
+
+@tree.command(name="helpblossom", description="Show B.L.O.S.S.O.M. command list.", guild=TEST_GUILD)
+async def helpblossom(interaction: discord.Interaction):
+    msg = (
+        "**🌸 B.L.O.S.S.O.M. Commands**\n\n"
+
+        "**Core**\n"
+        "- `/ping` — Status check\n"
+        "- `/helpblossom` — Show this menu\n\n"
+
+        "**Welcome System**\n"
+        "- `/set_welcome_channel channel:#welcome` *(admin)* — Set join announcement channel\n"
+        "- `/get_welcome_channel` — Show current welcome channel\n"
+        "- `/welcome_test` *(admin)* — Send a test welcome message\n\n"
+
+        "**Lore & Archive**\n"
+        "- `/lore [section]` — Read lore by section keyword or numeral\n"
+        "- `/lore_index` — List all lore sections\n"
+        "- `/search <query>` — Search lore database\n"
+        "- `/timeline` — Quick access: Garrician historical timeline\n"
+        "- `/pantheon` — Quick access: Garrician pantheon\n"
+        "- `/factions` — Quick access: factions overview\n"
+        "- `/dorms` — Housing references from lore\n\n"
+
+        "**Students (Profiles & Linking)**\n"
+        "- `/student <student_id|name>` — View a student profile\n"
+        "- `/student_list [dorm]` — List students (optional dorm filter)\n"
+        "- `/assign_student user:@user key:<student_id|name>` *(admin)* — Link a Discord user to a student\n"
+        "- `/whoami` — View your assigned student profile\n"
+        "- `/whois user:@user` — View which student is assigned to a user\n"
+        "- `/student_add ...` *(admin)* — Add or update a student profile\n"
+        "- `/student_note key:<student_id|name> note:<text>` *(admin)* — Append a note to a student\n\n"
+
+        "**Diagnostics & Intelligence**\n"
+        "- `/gauntlet_status` — Run gauntlet diagnostics\n"
+        "- `/risk_report key:<student_id|name>` — Composite risk analysis\n"
+        "- `/divine_scan key:<student_id|name>` — Divine resonance + signature scan\n"
+        "- `/rewrite_check key:<student_id|name>` — Timeline sensitivity analysis\n"
+        "- `/threat_level` — Current Arcadia institutional threat tier\n"
+        "- `/anomaly_report` — Generate an anomaly alert (auto-mentions assigned student)\n\n"
+
+        "**Broadcast / Role Mentions**\n"
+        "- `/ping_role role:@role message:<text>` *(admin)* — Mention a role with a message\n"
+        "- `/ping_dorm dorm:<name> message:<text>` *(admin)* — Mention the dorm role by dorm name\n"
+    )
+
+    await interaction.response.send_message(msg, ephemeral=True)
+
+
+
+# -----------------------------
+# SLASH COMMANDS — WELCOME
+# -----------------------------
+@tree.command(name="set_welcome_channel", description="Set Blossom's welcome announcement channel (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(channel="Choose the channel Blossom will post welcome messages in.")
+async def set_welcome_channel(interaction: discord.Interaction, channel: discord.TextChannel):
+    if not is_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    cfg = load_config()
+    cfg["welcome_channel_id"] = channel.id
+    save_config(cfg)
+
+    await interaction.response.send_message(
+        f"🌸 Welcome channel set to {channel.mention}. New member announcements are now active.",
+        ephemeral=True
+    )
+
+
+@tree.command(name="get_welcome_channel", description="Show Blossom's current welcome channel.", guild=TEST_GUILD)
+async def get_welcome_channel(interaction: discord.Interaction):
+    cfg = load_config()
+    channel_id = cfg.get("welcome_channel_id")
+    if isinstance(channel_id, int):
+        channel = interaction.guild.get_channel(channel_id) if interaction.guild else None
+        if channel:
+            await interaction.response.send_message(f"🌸 Welcome channel is currently set to {channel.mention}.", ephemeral=True)
+            return
+    await interaction.response.send_message("🌸 Welcome channel is not set. Use `/set_welcome_channel`.", ephemeral=True)
+
+
+@tree.command(name="welcome_test", description="Send a test welcome message (Admin only).", guild=TEST_GUILD)
+async def welcome_test(interaction: discord.Interaction):
+    if not is_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    cfg = load_config()
+    channel_id = cfg.get("welcome_channel_id")
+    channel = None
+    if isinstance(channel_id, int) and interaction.guild:
+        channel = interaction.guild.get_channel(channel_id)
+    if channel is None and interaction.guild:
+        channel = interaction.guild.system_channel
+
+    if channel is None:
+        await interaction.response.send_message("🌸 No valid channel found to send the test.", ephemeral=True)
+        return
+
+    await channel.send(
+        f"🌸 **B.L.O.S.S.O.M. Online**\n"
+        f"Welcome, {interaction.user.mention}, to **Omniverse Pirates**. Would you like to enroll in **Arcadia University?**.\n"
+        f"Your presence has been logged.\n"
+        f"Proceed to **Omniversal Laws**. Stay curious. Stay alive."
+    )
+    await interaction.response.send_message("🌸 Test welcome message sent.", ephemeral=True)
+
+
+# -----------------------------
+# SLASH COMMANDS — LORE
+# -----------------------------
+@tree.command(name="lore_index", description="List all lore sections Blossom knows.", guild=TEST_GUILD)
+async def lore_index(interaction: discord.Interaction):
+    lore_text = read_text(LORE_PATH)
+    sections = parse_lore_sections(lore_text)
+    lines = ["**🌸 Lore Index**"]
+    for s in sections:
+        lines.append(f"- SECTION {s.roman} — {s.title}")
+    msg = "\n".join(lines)
+    await interaction.response.send_message(msg, ephemeral=True)
+
+
+@tree.command(name="lore", description="Read Arcadia lore (full or by section).", guild=TEST_GUILD)
+@app_commands.describe(section="Optional: roman numeral (I, II) or keyword (e.g., 'timeline', 'pantheon', 'factions')")
+async def lore(interaction: discord.Interaction, section: Optional[str] = None):
+    lore_text = read_text(LORE_PATH)
+    sections = parse_lore_sections(lore_text)
+
+    if not section:
+        # show index + brief hint
+        lines = ["**🌸 Lore Index**"]
+        for s in sections:
+            lines.append(f"- SECTION {s.roman} — {s.title}")
+        lines.append("\nUse `/lore section:timeline` or `/search <query>` for precision.")
+        await interaction.response.send_message("\n".join(lines), ephemeral=True)
+        return
+
+    sec = find_section(sections, section)
+    if not sec:
+        # attempt keyword match
+        sec = find_section_by_keywords(sections, [section])
+    if not sec:
+        await interaction.response.send_message(
+            f"🌸 I could not find a lore section for: **{section}**\nTry `/lore_index` or `/search`.",
+            ephemeral=True,
+        )
+        return
+
+    header = f"SECTION {sec.roman} — {sec.title}"
+    chunks = chunk_text(sec.body, MAX_DISCORD_MESSAGE)
+    await interaction.response.send_message(f"**{header}**", ephemeral=True)
+    for c in chunks[:6]:
+        await interaction.followup.send(f"```text\n{c}\n```", ephemeral=True)
+    if len(chunks) > 6:
+        await interaction.followup.send("(Section truncated. Use `/search` for narrower retrieval.)", ephemeral=True)
+
+
+@tree.command(name="search", description="Search Blossom's lore database.", guild=TEST_GUILD)
+@app_commands.describe(query="What do you want to search for?")
+async def search(interaction: discord.Interaction, query: str):
+    lore_text = read_text(LORE_PATH)
+    hits = search_lore(lore_text, query, max_hits=10)
+
+    if not hits:
+        await interaction.response.send_message(f"🌸 No matches found for: **{query}**", ephemeral=True)
+        return
+
+    lines = [f"**🌸 Search results for:** `{query}`"]
+    for where, snip in hits:
+        lines.append(f"\n**{where}**\n> {snip}")
+
+    msg = "\n".join(lines)
+    for c in chunk_text(msg, MAX_DISCORD_MESSAGE):
+        if not interaction.response.is_done():
+            await interaction.response.send_message(c, ephemeral=True)
+        else:
+            await interaction.followup.send(c, ephemeral=True)
+
+
+# Quick-access lore commands (they search section titles)
+@tree.command(name="timeline", description="Show the Garrician historical timeline.", guild=TEST_GUILD)
+async def timeline(interaction: discord.Interaction):
+    lore_text = read_text(LORE_PATH)
+    sections = parse_lore_sections(lore_text)
+    sec = find_section_by_keywords(sections, ["timeline", "historical"])
+    if not sec:
+        await interaction.response.send_message("🌸 Timeline section not found in lore file.", ephemeral=True)
+        return
+    await lore(interaction, section=sec.title)
+
+
+@tree.command(name="pantheon", description="Show the Garrician pantheon overview.", guild=TEST_GUILD)
+async def pantheon(interaction: discord.Interaction):
+    lore_text = read_text(LORE_PATH)
+    sections = parse_lore_sections(lore_text)
+    sec = find_section_by_keywords(sections, ["pantheon"])
+    if not sec:
+        await interaction.response.send_message("🌸 Pantheon section not found in lore file.", ephemeral=True)
+        return
+    await lore(interaction, section=sec.title)
+
+
+@tree.command(name="factions", description="Show known factions Blossom tracks.", guild=TEST_GUILD)
+async def factions(interaction: discord.Interaction):
+    lore_text = read_text(LORE_PATH)
+    sections = parse_lore_sections(lore_text)
+    sec = find_section_by_keywords(sections, ["factions"])
+    if not sec:
+        await interaction.response.send_message("🌸 Factions section not found in lore file.", ephemeral=True)
+        return
+    await lore(interaction, section=sec.title)
+
+
+@tree.command(name="dorms", description="Show Arcadia dorms and housing overview.", guild=TEST_GUILD)
+async def dorms(interaction: discord.Interaction):
+    lore_text = read_text(LORE_PATH)
+    hits = search_lore(lore_text, "Dorm", max_hits=8)
+    if not hits:
+        hits = search_lore(lore_text, "Residence", max_hits=8)
+
+    if not hits:
+        await interaction.response.send_message("🌸 Dorm references not found in the lore file.", ephemeral=True)
+        return
+
+    lines = ["**🏫 Arcadia Housing References (from Lore)**"]
+    for where, snip in hits:
+        lines.append(f"\n**{where}**\n> {snip}")
+    msg = "\n".join(lines)
+    for c in chunk_text(msg, MAX_DISCORD_MESSAGE):
+        if not interaction.response.is_done():
+            await interaction.response.send_message(c, ephemeral=True)
+        else:
+            await interaction.followup.send(c, ephemeral=True)
+
+
+# -----------------------------
+# SLASH COMMANDS — STUDENTS
+# -----------------------------
+@tree.command(name="student", description="View a student profile by Student ID or name.", guild=TEST_GUILD)
+@app_commands.describe(key="Student ID (AU-####-####) or part of a name")
+async def student(interaction: discord.Interaction, key: str):
+    payload = load_students()
+    s = find_student(payload, key)
+    if not s:
+        await interaction.response.send_message(
+            f"🌸 Student not found for: **{key}**\nTry `/student_list`.",
+            ephemeral=True,
+        )
+        return
+
+    await interaction.response.send_message(format_student(s), ephemeral=True)
+
+
+@tree.command(name="student_list", description="List student profiles (optionally filter by dorm).", guild=TEST_GUILD)
+@app_commands.describe(dorm="Optional dorm name filter (e.g., 'Vanguard Towers')")
+async def student_list(interaction: discord.Interaction, dorm: Optional[str] = None):
+    payload = load_students()
+    students = payload.get("students", [])
+
+    if dorm:
+        dorm_n = normalize(dorm)
+        students = [s for s in students if dorm_n in normalize(s.get("dorm", ""))]
+
+    if not students:
+        await interaction.response.send_message("🌸 No students found (with that filter).", ephemeral=True)
+        return
+
+    lines = ["**🌸 Student List**"]
+    for s in students[:80]:
+        lines.append(f"- `{s.get('student_id','(none)')}` — {s.get('name','(unknown)')} ({s.get('dorm','?')})")
+
+    msg = "\n".join(lines)
+    for c in chunk_text(msg, MAX_DISCORD_MESSAGE):
+        if not interaction.response.is_done():
+            await interaction.response.send_message(c, ephemeral=True)
+        else:
+            await interaction.followup.send(c, ephemeral=True)
+
+
+@tree.command(name="student_add", description="Add or update a student profile (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(
+    student_id="Format: AU-####-#### (or type 'AUTO' to generate one)",
+    name="Full name",
+    year="Numeric year (e.g., 2)",
+    dorm="Dorm or housing",
+    aura="Aura classification",
+    specialization="Magic type/specialization",
+    gpa="GPA text (e.g., 3.5)",
+    stress_index="0-100",
+    divine_resonance="0-100",
+    corruption_risk="0-100",
+    risk_tier="1-5",
+    faction_affiliation="Faction or 'None'",
+    psych_profile="Short psychological profile"
+)
+async def student_add(
+    interaction: discord.Interaction,
+    student_id: str,
+    name: str,
+    year: int,
+    dorm: str,
+    aura: str,
+    specialization: str,
+    gpa: str = "N/A",
+    stress_index: int = 0,
+    divine_resonance: int = 0,
+    corruption_risk: int = 0,
+    risk_tier: int = 1,
+    faction_affiliation: str = "None",
+    psych_profile: str = "N/A",
+):
+    if not is_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    payload = load_students()
+    students = payload.get("students", [])
+
+    if normalize(student_id) == "auto":
+        student_id = generate_au_id(payload)
+
+    existing = None
+    for s in students:
+        if normalize(s.get("student_id", "")) == normalize(student_id):
+            existing = s
+            break
+
+    profile = {
+        "student_id": student_id,
+        "name": name,
+        "year": int(year),
+        "dorm": dorm,
+        "aura": aura,
+        "specialization": specialization,
+        "gpa": gpa,
+        "stress_index": int(stress_index),
+        "divine_resonance": int(divine_resonance),
+        "corruption_risk": int(corruption_risk),
+        "risk_tier": int(risk_tier),
+        "faction_affiliation": faction_affiliation,
+        "psych_profile": psych_profile,
+    }
+
+    if existing:
+        notes = existing.get("notes", [])
+        existing.update(profile)
+        existing["notes"] = notes
+        action = "updated"
+    else:
+        profile["notes"] = []
+        students.append(profile)
+        payload["students"] = students
+        action = "added"
+
+    write_json(STUDENTS_PATH, payload)
+    await interaction.response.send_message(f"🌸 Student {action}: `{student_id}` — {name}", ephemeral=True)
+
+
+@tree.command(name="student_note", description="Append a note to a student profile (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(key="Student ID or name", note="Note to append")
+async def student_note(interaction: discord.Interaction, key: str, note: str):
+    if not is_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    payload = load_students()
+    s = find_student(payload, key)
+    if not s:
+        await interaction.response.send_message(f"🌸 Student not found for: **{key}**", ephemeral=True)
+        return
+
+    s.setdefault("notes", []).append(note)
+    write_json(STUDENTS_PATH, payload)
+    await interaction.response.send_message(
+        f"🌸 Note appended to `{s.get('student_id','(none)')}` — {s.get('name','(unknown)')}",
+        ephemeral=True,
+    )
+
+@tree.command(name="assign_student", description="Assign a student profile to a Discord user (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(
+    user="Select the Discord user to assign",
+    key="Student ID or name"
+)
+async def assign_student(interaction: discord.Interaction, user: discord.Member, key: str):
+
+    if not is_admin(interaction):
+        await interaction.response.send_message(
+            "🌸 Access denied. Admin permissions required.",
+            ephemeral=True
+        )
+        return
+
+    payload = load_students()
+    s = find_student(payload, key)
+
+    if not s:
+        await interaction.response.send_message(
+            "🌸 Student not found.",
+            ephemeral=True
+        )
+        return
+
+    # Assign Discord user ID
+    s["discord_user_id"] = user.id
+
+    write_json(STUDENTS_PATH, payload)
+
+    await interaction.response.send_message(
+        f"🌸 Student **{s['name']}** has been assigned to {user.mention}.",
+        ephemeral=True
+    )
+
+@tree.command(name="whoami", description="View your assigned student profile.", guild=TEST_GUILD)
+async def whoami(interaction: discord.Interaction):
+
+    payload = load_students()
+    found = None
+
+    for s in payload.get("students", []):
+        if s.get("discord_user_id") == interaction.user.id:
+            found = s
+            break
+
+    if not found:
+        await interaction.response.send_message(
+            "🌸 No student profile assigned to you.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.send_message(format_student(found), ephemeral=True)
+
+@tree.command(name="clearance_check", description="Check a student's institutional clearance.", guild=TEST_GUILD)
+@app_commands.describe(key="Student ID or name")
+async def clearance_check(interaction: discord.Interaction, key: str):
+    payload = load_students()
+    s = find_student(payload, key)
+
+    if not s:
+        await interaction.response.send_message("🌸 Student not found.", ephemeral=True)
+        return
+
+    clearance = s.get("clearance_level", 0)
+
+    msg = (
+        f"🌸 **Clearance Level Check**\n\n"
+        f"Student: {s['name']}\n"
+        f"Clearance Level: {clearance}\n"
+    )
+
+    await interaction.response.send_message(msg, ephemeral=True)
+
+@tree.command(name="anomaly_report", description="Generate a random campus anomaly alert.", guild=TEST_GUILD)
+async def anomaly_report(interaction: discord.Interaction):
+    anomalies = [
+        "Minor planar distortion detected near Sakura Dorms.",
+        "Unauthorized relic activation logged in Hollow Atlas.",
+        "Arcane energy spike detected in Vanguard Towers.",
+        "Memory discontinuity anomaly detected in archive logs.",
+        "Unknown resonance detected beneath campus."
+    ]
+
+    msg = f"🌸 **Arcadia Anomaly Alert**\n\n{random.choice(anomalies)}"
+
+    await interaction.response.send_message(msg)
+
+@tree.command(name="rewrite_check", description="Check for timeline rewrite sensitivity.", guild=TEST_GUILD)
+@app_commands.describe(key="Student ID or name")
+async def rewrite_check(interaction: discord.Interaction, key: str):
+    payload = load_students()
+    s = find_student(payload, key)
+
+    if not s:
+        await interaction.response.send_message("🌸 Student not found.", ephemeral=True)
+        return
+
+    sensitivity = s.get("rewrite_sensitivity", 0)
+
+    msg = (
+        f"🌸 **Rewrite Sensitivity Analysis**\n\n"
+        f"Student: {s['name']}\n"
+        f"Sensitivity Score: {sensitivity}/100\n"
+    )
+
+    if sensitivity >= 50:
+        msg += "\n⚠ High probability of timeline awareness."
+
+    await interaction.response.send_message(msg, ephemeral=True)
+
+@tree.command(name="gauntlet_status", description="Run a diagnostic on your Blossom Gauntlet.", guild=TEST_GUILD)
+async def gauntlet_status(interaction: discord.Interaction):
+    msg = (
+        "🌸 **Blossom Gauntlet Diagnostic**\n\n"
+        "Arcane Core: Stable\n"
+        "Weave Connection: Synced\n"
+        "Emotional Monitor: Active\n"
+        "Combat Prediction Matrix: Online\n"
+        "Hidden Protocols: Classified\n\n"
+        "All systems functional."
+    )
+
+    await interaction.response.send_message(msg, ephemeral=True)
+
+@tree.command(name="threat_level", description="Check Arcadia's current institutional threat level.", guild=TEST_GUILD)
+async def threat_level(interaction: discord.Interaction):
+    level = random.choice([2, 2, 3])  # weighted toward current lore status
+
+    descriptions = {
+        1: "Academic Stability.",
+        2: "Behavioral Instability detected.",
+        3: "Magical Corruption markers elevated.",
+        4: "Institutional Threat detected.",
+        5: "Existential Risk imminent."
+    }
+
+    msg = (
+        f"🌸 **Arcadia Threat Status**\n\n"
+        f"Current Tier: {level}\n"
+        f"Status: {descriptions[level]}"
+    )
+
+    await interaction.response.send_message(msg)
+
+@tree.command(name="divine_scan", description="Scan a student for divine resonance signatures.", guild=TEST_GUILD)
+@app_commands.describe(key="Student ID or name")
+async def divine_scan(interaction: discord.Interaction, key: str):
+    payload = load_students()
+    s = find_student(payload, key)
+
+    if not s:
+        await interaction.response.send_message("🌸 Student not found.", ephemeral=True)
+        return
+
+    resonance = s.get("divine_resonance", 0)
+    signature = s.get("divine_signature", "Unknown")
+
+    msg = (
+        f"🌸 **Divine Resonance Scan**\n\n"
+        f"Student: {s['name']}\n"
+        f"Resonance Level: {resonance}%\n"
+        f"Signature Classification: {signature}\n"
+    )
+
+    if resonance >= 40:
+        msg += "\n⚠ Elevated divine proximity detected."
+
+    await interaction.response.send_message(msg, ephemeral=True)
+
+@tree.command(name="risk_report", description="Generate a full risk analysis for a student.", guild=TEST_GUILD)
+@app_commands.describe(key="Student ID or name")
+async def risk_report(interaction: discord.Interaction, key: str):
+    payload = load_students()
+    s = find_student(payload, key)
+
+    if not s:
+        await interaction.response.send_message("🌸 Student not found.", ephemeral=True)
+        return
+
+    overall_risk = (
+        int(s.get("corruption_risk", 0)) +
+        int(s.get("stress_index", 0)) +
+        int(s.get("death_probability", 0))
+    ) // 3
+
+    tier = s.get("risk_tier", "Unknown")
+
+    msg = (
+        f"🌸 **B.L.O.S.S.O.M. Risk Assessment**\n\n"
+        f"Student: {s['name']}\n"
+        f"Overall Composite Risk Score: {overall_risk}/100\n"
+        f"Threat Tier: {tier}\n\n"
+        f"Corruption Risk: {s.get('corruption_risk')}\n"
+        f"Stress Index: {s.get('stress_index')}\n"
+        f"Death Probability: {s.get('death_probability')}\n\n"
+        f"Recommendation: Continued monitoring advised."
+    )
+
+    await interaction.response.send_message(msg, ephemeral=True)
+
+@tree.command(name="whois", description="Lookup which student profile is assigned to a Discord user.", guild=TEST_GUILD)
+@app_commands.describe(user="Select a Discord user")
+async def whois(interaction: discord.Interaction, user: discord.Member):
+    payload = load_students()
+    s = find_student_by_discord_id(payload, user.id)
+
+    if not s:
+        await interaction.response.send_message(
+            f"🌸 No student profile is assigned to {user.mention}.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.send_message(
+        format_student(s, interaction.guild),
+        ephemeral=True
+    )
+
+    @tree.command(name="anomaly_report",
+                  description="Generate a campus anomaly alert. Mentions assigned student if linked.", guild=TEST_GUILD)
+    async def anomaly_report(interaction: discord.Interaction):
+        anomalies = [
+            "Minor planar distortion detected near Sakura Residence Dorms.",
+            "Unauthorized relic activation logged in The Hollow Atlas.",
+            "Arcane energy spike detected in Vanguard Towers.",
+            "Memory discontinuity anomaly detected in archive logs.",
+            "Unknown resonance detected beneath campus root corridors."
+        ]
+
+        payload = load_students()
+        s = find_student_by_discord_id(payload, interaction.user.id)
+
+        student_line = ""
+        if s:
+            student_line = f"\nAssigned Student: **{s.get('name')}** ({mention_assigned_student(interaction.guild, s)})"
+
+        msg = (
+            f"🌸 **Arcadia Anomaly Alert**\n"
+            f"Reporter: {interaction.user.mention}"
+            f"{student_line}\n\n"
+            f"{random.choice(anomalies)}"
+        )
+
+        await interaction.response.send_message(msg)
+
+        @tree.command(name="ping_role", description="Mention a student role with a custom message (Admin only).",
+                      guild=TEST_GUILD)
+        @app_commands.describe(
+            role="Select the role to mention",
+            message="Message to send alongside the role mention"
+        )
+        async def ping_role(interaction: discord.Interaction, role: discord.Role, message: str):
+            if not is_admin(interaction):
+                await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+                return
+
+            # Keep it safe for Discord length limits
+            message = (message or "").strip()
+            if len(message) > 1500:
+                message = message[:1500] + "…"
+
+            await interaction.response.send_message(f"{role.mention}\n{message}")
+
+@tree.command(name="ping_dorm", description="Mention the dorm role by dorm name (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(
+    dorm="Dorm name (must match an existing role name)",
+    message="Message to send alongside the dorm mention"
+)
+async def ping_dorm(interaction: discord.Interaction, dorm: str, message: str):
+    if not is_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    if not interaction.guild:
+        await interaction.response.send_message("🌸 This command must be used in a server.", ephemeral=True)
+        return
+
+    dorm_n = normalize(dorm)
+    role = None
+    for r in interaction.guild.roles:
+        if normalize(r.name) == dorm_n:
+            role = r
+            break
+
+    if not role:
+        await interaction.response.send_message(
+            f"🌸 No role found named **{dorm}**.\n"
+            f"Create a role with that exact name (or use `/ping_role`).",
+            ephemeral=True
+        )
+        return
+
+    message = (message or "").strip()
+    if len(message) > 1500:
+        message = message[:1500] + "…"
+
+    await interaction.response.send_message(f"{role.mention}\n{message}")
+
+def find_student_by_discord_id(payload: Dict[str, Any], discord_user_id: int) -> Optional[Dict[str, Any]]:
+    for s in payload.get("students", []):
+        if s.get("discord_user_id") == discord_user_id:
+            return s
+    return None
+
+
+def mention_assigned_student(guild: Optional[discord.Guild], student: Dict[str, Any]) -> str:
+    """
+    Returns a mention string for the assigned Discord user, if present.
+    """
+    if not guild:
+        return ""
+
+    uid = student.get("discord_user_id")
+    if not uid:
+        return ""
+
+    member = guild.get_member(int(uid))
+    if not member:
+        return ""
+
+    return member.mention
+
+@tree.command(name="add_admin", description="Grant Blossom bot admin access to a user (Server Admin only).", guild=TEST_GUILD)
+@app_commands.describe(user="Select the user to grant Blossom admin access.")
+async def add_admin(interaction: discord.Interaction, user: discord.Member):
+
+    # Only real Discord server admins can promote
+    if not interaction.user.guild_permissions.administrator:
+        await interaction.response.send_message(
+            "🌸 Access denied. Only server administrators may grant bot admin.",
+            ephemeral=True
+        )
+        return
+
+    cfg = load_config()
+
+    if "bot_admins" not in cfg:
+        cfg["bot_admins"] = []
+
+    if user.id in cfg["bot_admins"]:
+        await interaction.response.send_message(
+            f"🌸 {user.mention} is already a Blossom admin.",
+            ephemeral=True
+        )
+        return
+
+    cfg["bot_admins"].append(user.id)
+    save_config(cfg)
+
+    await interaction.response.send_message(
+        f"🌸 {user.mention} has been granted **B.L.O.S.S.O.M. Admin Access**.",
+        ephemeral=True
+    )
+
+@tree.command(name="remove_admin", description="Remove Blossom bot admin access (Server Admin only).", guild=TEST_GUILD)
+@app_commands.describe(user="Select the user to remove admin access from.")
+async def remove_admin(interaction: discord.Interaction, user: discord.Member):
+
+    if not interaction.user.guild_permissions.administrator:
+        await interaction.response.send_message(
+            "🌸 Access denied. Only server administrators may revoke bot admin.",
+            ephemeral=True
+        )
+        return
+
+    cfg = load_config()
+    bot_admins = cfg.get("bot_admins", [])
+
+    if user.id not in bot_admins:
+        await interaction.response.send_message(
+            f"🌸 {user.mention} is not a Blossom admin.",
+            ephemeral=True
+        )
+        return
+
+    bot_admins.remove(user.id)
+    cfg["bot_admins"] = bot_admins
+    save_config(cfg)
+
+    await interaction.response.send_message(
+        f"🌸 {user.mention}'s Blossom admin access has been revoked.",
+        ephemeral=True
+    )
+
+
+# -----------------------------
+# RUN
+# -----------------------------
+if __name__ == "__main__":
+    ensure_data_files()
+    client.run(TOKEN)
