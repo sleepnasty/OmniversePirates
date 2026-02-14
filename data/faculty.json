@@ -1,171 +1,319 @@
 {
   "faculty": [
     {
-      "faculty_id": "AF-0001",
+      "faculty_id": "AU-FAC-001-EXE",
       "name": "Yomindre D. Garrick",
       "title": "Headmaster",
-      "race": "Primordial",
-      "epithet": "Primordial of Creation",
-      "department": "Institutional Oversight",
-      "aura": "Creation / Sakura Light",
-      "specialization": "Reality Stabilization, Divine Balance",
-      "clearance_level": 5,
-      "threat_tier": 5,
+      "epithet": "Father of All",
+      "race": "Primordial Being",
+      "department": "Executive Leadership",
+      "classes": ["Advanced Arcane Theory", "Cosmic Weave Studies", "Divine Manifestation & Aura Control"],
+      "aura": "Creation / Duality",
       "divine_resonance": 100,
-      "divine_signature": "Creation",
+      "clearance_level": 5,
+      "threat_authority_tier": 5,
+      "office_location": "Sakura Spire – Headmaster’s Tower",
+      "faction_affiliation": "Arcadia Administration",
       "discord_user_id": null,
-      "office_location": "Sakura Root Tower — Top Floor",
       "notes": [
-        "Primary stabilizing force of Arcadia.",
-        "Root-level override authority.",
-        "Direct resonance link to Sakura Core."
+        "Root authority signature present.",
+        "Direct connection to Sakura Root Core.",
+        "Timeline rewrite awareness confirmed."
       ]
     },
     {
-      "faculty_id": "AF-0002",
+      "faculty_id": "AU-FAC-002-EXE",
       "name": "Mira K. Garrick",
       "title": "Dean of Students",
-      "race": "Primordial",
-      "epithet": "Primordial of Destruction",
-      "department": "Student Affairs",
-      "aura": "Obsidian Flame",
-      "specialization": "Destruction Theory, Renewal Through Collapse",
-      "clearance_level": 5,
-      "threat_tier": 5,
+      "epithet": "Mother of Nothing",
+      "race": "Primordial Being",
+      "department": "Executive Leadership",
+      "classes": ["Combat Ethics", "Controlled Cataclysm", "Crisis Leadership"],
+      "aura": "Destruction / Renewal",
       "divine_resonance": 100,
-      "divine_signature": "Destruction",
+      "clearance_level": 5,
+      "threat_authority_tier": 5,
+      "office_location": "Administrative Spire",
+      "faction_affiliation": "Arcadia Administration",
       "discord_user_id": null,
-      "office_location": "Administrative Wing",
       "notes": [
-        "Maintains emotional and structural discipline.",
-        "Aura suppresses chaos in large crowds.",
-        "Exhibits dual mercy/ferocity response."
+        "Destruction aura stabilizes near Merle Rose.",
+        "Capable of full campus reset if required."
       ]
     },
     {
-      "faculty_id": "AF-0101",
+      "faculty_id": "AU-FAC-010-ARC",
       "name": "Professor Lyra Everlight",
       "title": "Professor of Magical Theory",
+      "epithet": "The Veiled Sigil",
       "race": "Half-Elf",
-      "epithet": "The Warden of Wards",
-      "department": "Arcane Foundations",
-      "aura": "Golden Prism Shield",
-      "specialization": "Abjuration, Magical Protection",
-      "clearance_level": 4,
-      "threat_tier": 3,
-      "divine_resonance": 18,
-      "divine_signature": "Weave-aligned",
-      "discord_user_id": null,
-      "office_location": "Arcane Hall — Room 101",
-      "notes": [
-        "Leads Everlight Society.",
-        "Specializes in advanced ward matrices.",
-        "Trusted with restricted archive access."
-      ]
-    },
-    {
-      "faculty_id": "AF-0102",
-      "name": "Professor Kalthazar Drakkar",
-      "title": "Professor of Arcane Combat",
-      "race": "Bronze Dragonborn",
-      "epithet": "The War Strategist",
-      "department": "Combat Studies",
-      "aura": "Electric Bronze Storm",
-      "specialization": "War Magic, Tactical Casting",
-      "clearance_level": 3,
-      "threat_tier": 4,
-      "divine_resonance": 12,
-      "divine_signature": "Neutral",
-      "discord_user_id": null,
-      "office_location": "Battle Arena Complex",
-      "notes": [
-        "Battle-tested veteran.",
-        "Strict, disciplined instruction style.",
-        "Simulated battlefield architect."
-      ]
-    },
-    {
-      "faculty_id": "AF-0103",
-      "name": "Professor Elisande Faelan",
-      "title": "Professor of Magical Creatures",
-      "race": "High Elf",
-      "epithet": "The Beast Whisperer",
-      "department": "Creature Studies",
-      "aura": "Emerald Bloom",
-      "specialization": "Exotic Familiars, Evolutionary Arcana",
-      "clearance_level": 3,
-      "threat_tier": 2,
-      "divine_resonance": 22,
-      "divine_signature": "Life-adjacent",
-      "discord_user_id": null,
-      "office_location": "Creature Sanctum",
-      "notes": [
-        "Supervises magical egg selection.",
-        "Researches creature evolution trees.",
-        "Has bonded with over 20 rare familiars."
-      ]
-    },
-    {
-      "faculty_id": "AF-0104",
-      "name": "Professor Cassandra Verdun",
-      "title": "Quartermaster",
-      "race": "Tiefling",
-      "epithet": "Keeper of Relics",
-      "department": "Arcane Logistics",
-      "aura": "Crimson Ember",
-      "specialization": "Relic Distribution, Artifact Ethics",
-      "clearance_level": 4,
-      "threat_tier": 3,
-      "divine_resonance": 9,
-      "divine_signature": "Neutral",
-      "discord_user_id": null,
-      "office_location": "Relic Vault",
-      "notes": [
-        "Manages restricted magical inventory.",
-        "Tracks artifact resonance shifts.",
-        "Has access to Ebony Spire fragments."
-      ]
-    },
-    {
-      "faculty_id": "AF-0201",
-      "name": "Zira \"Savage Woman\" Stardust",
-      "title": "Professor of Combat Mastery",
-      "race": "Pixie",
-      "epithet": "Savage Woman",
-      "department": "Advanced Combat",
-      "aura": "Neon Pink Fury",
-      "specialization": "Arcane Firearms & Blade Combat",
-      "clearance_level": 3,
-      "threat_tier": 4,
-      "divine_resonance": 15,
-      "divine_signature": "Chaos-adjacent",
-      "discord_user_id": null,
-      "office_location": "Combat Dome",
-      "notes": [
-        "Wields legendary revolver + custom katana.",
-        "Unpredictable teaching style.",
-        "Encourages explosive growth through combat."
-      ]
-    },
-    {
-      "faculty_id": "AF-0301",
-      "name": "Mae Silvers",
-      "title": "Chief Arcane Engineer",
-      "race": "Human",
-      "epithet": "Architect of Blossom",
-      "department": "Techno-Arcane Engineering",
-      "aura": "Holographic Sakura Circuitry",
-      "specialization": "Gauntlet Engineering, Sentient AI",
-      "clearance_level": 5,
-      "threat_tier": 4,
+      "department": "Core Arcane Studies",
+      "classes": ["Intro to Magic Theory", "Advanced Abjuration", "Ward Layering"],
+      "aura": "Radiant / Abjuration",
       "divine_resonance": 34,
-      "divine_signature": "Weave-synchronized",
+      "clearance_level": 4,
+      "threat_authority_tier": 3,
+      "office_location": "Arcane Tower 3A",
+      "faction_affiliation": "Everlight Society",
       "discord_user_id": null,
-      "office_location": "Innovation Lab",
       "notes": [
-        "Creator of B.L.O.S.S.O.M.",
-        "Integrated Weave shard into gauntlet core.",
-        "Has partial Mother Root access."
+        "Leads covert Everlight student circle.",
+        "Protective wards rival institutional baseline."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-011-ARC",
+      "name": "Professor Kalthazar Drakkar",
+      "title": "Professor of Arcane Practices",
+      "epithet": "The Ember Strategist",
+      "race": "Bronze Dragonborn",
+      "department": "Core Arcane Studies",
+      "classes": ["Spellcasting 101", "War Magic Tactics", "Arcane Deflection Drills"],
+      "aura": "Storm / War Magic",
+      "divine_resonance": 19,
+      "clearance_level": 3,
+      "threat_authority_tier": 3,
+      "office_location": "Combat Arena Complex",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Military discipline approach.",
+        "Battlefield predictive modeling enhanced."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-020-NAT",
+      "name": "Professor Elisande Faelan",
+      "title": "Professor of Familiar Studies",
+      "epithet": "The Shepherd of Souls",
+      "race": "Firbolg",
+      "department": "Natural & Familiar Studies",
+      "classes": ["Familiar Bonding", "Magical Egg Attunement", "Evolution Ritual Theory"],
+      "aura": "Nature / Shepherd",
+      "divine_resonance": 22,
+      "clearance_level": 3,
+      "threat_authority_tier": 2,
+      "office_location": "Greenhouse Annex",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Maintains bonded creature sanctuary.",
+        "Glyphkin evolution registry active."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-030-COM",
+      "name": "Zira \"Savage Woman\" Stardust",
+      "title": "Combat Professor",
+      "epithet": "The Stardust Savage",
+      "race": "Pixie",
+      "department": "Combat Division",
+      "classes": ["Weaponized Casting", "Close-Quarters Arcane Combat", "Arena Survival Simulation"],
+      "aura": "Fury / Stardust",
+      "divine_resonance": 15,
+      "clearance_level": 3,
+      "threat_authority_tier": 4,
+      "office_location": "Combat Arena Upper Deck",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Wields custom magical revolver.",
+        "Carries legendary katana 'Final Bell'.",
+        "Aura intensity spikes exponentially in battle."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-040-SPT",
+      "name": "Professor Cassandra Verdun",
+      "title": "Professor of Quantum Spatial Magic",
+      "epithet": "The Singularity Scholar",
+      "race": "Human",
+      "department": "Spatial / Temporal Studies",
+      "classes": ["Graviturgy Applications", "Probability Theory", "Spatial Compression"],
+      "aura": "Gravity / Probability",
+      "divine_resonance": 41,
+      "clearance_level": 4,
+      "threat_authority_tier": 4,
+      "office_location": "Quantum Wing",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Partial awareness of rewrite event.",
+        "Gravity immunity observed."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-041-SPT",
+      "name": "Professor Ashwyn Tempest",
+      "title": "Professor of Temporal Mechanics",
+      "epithet": "The Timeline Weaver",
+      "race": "High Elf",
+      "department": "Spatial / Temporal Studies",
+      "classes": ["Chronurgy Basics", "Timeline Anchoring", "Temporal Distortion Fields"],
+      "aura": "Time / Chronal Flow",
+      "divine_resonance": 44,
+      "clearance_level": 4,
+      "threat_authority_tier": 4,
+      "office_location": "Temporal Wing",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Future probability awareness confirmed.",
+        "Rarely surprised by events."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-050-ELM",
+      "name": "Professor Valeria Stonehearth",
+      "title": "Professor of Elemental Manipulation",
+      "epithet": "The Living Faultline",
+      "race": "Earth Genasi",
+      "department": "Elemental Studies",
+      "classes": ["Elemental Channeling", "Mountain Resonance", "Terrain Shaping"],
+      "aura": "Earth / Elemental",
+      "divine_resonance": 27,
+      "clearance_level": 3,
+      "threat_authority_tier": 3,
+      "office_location": "Elemental Courtyard",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Strong connection to elemental planes."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-060-ENG",
+      "name": "Professor Taen Larethian",
+      "title": "Professor of Enchanting",
+      "epithet": "The Soul Threader",
+      "race": "Half-Elf",
+      "department": "Enchanting & Arcane Engineering",
+      "classes": ["Object Imbuement", "Arcane Imprint Theory", "Soul Binding Ethics"],
+      "aura": "Golden Threads / Enchantment",
+      "divine_resonance": 25,
+      "clearance_level": 3,
+      "threat_authority_tier": 3,
+      "office_location": "Artificer Wing",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Precision enchantment specialist."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-061-ENG",
+      "name": "Professor Marianne Thistledown",
+      "title": "Professor of Alchemy",
+      "epithet": "The Amber Catalyst",
+      "race": "Gnome",
+      "department": "Enchanting & Arcane Engineering",
+      "classes": ["Potion Crafting", "Experimental Elixirs", "Arcane Chemistry"],
+      "aura": "Alchemy / Volatile Spark",
+      "divine_resonance": 18,
+      "clearance_level": 3,
+      "threat_authority_tier": 2,
+      "office_location": "Alchemy Labs",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Unstable potion registry active."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-070-MND",
+      "name": "Professor Seraphine Gale",
+      "title": "Professor of Illusions",
+      "epithet": "The Mirage Empress",
+      "race": "Tiefling",
+      "department": "Mind & Illusion Studies",
+      "classes": ["Advanced Illusions", "Perception Distortion", "Phantasmal Architecture"],
+      "aura": "Illusion / Prismatic Veil",
+      "divine_resonance": 21,
+      "clearance_level": 3,
+      "threat_authority_tier": 3,
+      "office_location": "Hall of Mirrors",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Reality perception manipulation confirmed."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-080-LIF",
+      "name": "Professor Orin Blackthorn",
+      "title": "Professor of Necromancy",
+      "epithet": "The Gentle Reclaimer",
+      "race": "Half-Orc",
+      "department": "Life & Necromancy",
+      "classes": ["Ethical Necromancy", "Soul Echo Studies", "Corpse Animation Theory"],
+      "aura": "Death / Echo",
+      "divine_resonance": 29,
+      "clearance_level": 4,
+      "threat_authority_tier": 3,
+      "office_location": "Lower Sanctum Lecture Hall",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Strict ethical oversight maintained."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-081-LIF",
+      "name": "Professor Iris Sunseeker",
+      "title": "Professor of Divination",
+      "epithet": "The Dawn Oracle",
+      "race": "Aasimar",
+      "department": "Life & Necromancy",
+      "classes": ["Divination & Scrying", "Portent Analysis", "Fate Mathematics"],
+      "aura": "Radiant / Fate",
+      "divine_resonance": 48,
+      "clearance_level": 4,
+      "threat_authority_tier": 3,
+      "office_location": "Observatory Dome",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Prophetic accuracy above institutional baseline."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-090-INV",
+      "name": "Professor Damion Hartfield",
+      "title": "Professor of Magical Forensics",
+      "epithet": "The Spellhound",
+      "race": "Human",
+      "department": "Magical Investigation",
+      "classes": ["Arcane Crime Scene Analysis", "Spell Residue Tracking", "Forensic Reconstruction"],
+      "aura": "Investigation / Residue",
+      "divine_resonance": 12,
+      "clearance_level": 3,
+      "threat_authority_tier": 2,
+      "office_location": "Investigation Wing",
+      "faction_affiliation": "Arcadia Faculty",
+      "discord_user_id": null,
+      "notes": [
+        "Consults IMIS on major magical incidents."
+      ]
+    },
+    {
+      "faculty_id": "AU-FAC-999-DIVN",
+      "name": "Merle Rose",
+      "title": "Visiting Professor",
+      "epithet": "The Velvet Reaper",
+      "race": "Ascended Divine",
+      "department": "Divine Visiting Faculty",
+      "classes": ["Death Ethics", "Reaper Philosophy", "Soul Transition Doctrine"],
+      "aura": "Death / Balance",
+      "divine_resonance": 100,
+      "clearance_level": 5,
+      "threat_authority_tier": 5,
+      "office_location": "Restricted Lecture Hall",
+      "faction_affiliation": "Death Inc",
+      "discord_user_id": null,
+      "notes": [
+        "Ascended mortal.",
+        "Authority over Death Inc operations.",
+        "Stabilizes destruction energy around Mira."
       ]
     }
   ]
