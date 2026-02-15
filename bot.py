@@ -440,84 +440,22 @@ async def on_member_join(member: discord.Member):
 
 @client.event
 async def on_message(message: discord.Message):
-
-    # Prevent responding to itself
     if message.author.bot:
         return
 
-    content = message.content.lower()
+    content = (message.content or "").lower()
 
-    # -----------------------------------------
-    # GOOD MORNING
-    # -----------------------------------------
-    if "good morning" in content:
-        await message.channel.send(
-            f"🌸 Good morning, {message.author.mention}. "
-            "Arcadia’s wards are stable. The Root is calm. "
-            "May your aura remain aligned today."
-        )
+    triggers = {
+        "good morning": f"🌸 Good morning, {message.author.mention}. Arcadia’s wards are stable. Proceed with curiosity.",
+        "how do i enroll": "🌸 Enrollment requires an aptitude assessment, aura screening, and sponsorship (or anomaly recruitment). If you were meant to be here… you would have received a letter.",
+        "when is the next session": "🌸 Session scheduling is handled by your GM and timeline stability. Check the pinned messages or ask staff to confirm the next date/time.",
+        "who is your creator": "🌸 I was designed and constructed by Mae Silvers, Chief Arcane Engineer of Arcadia University."
+    }
 
-    # -----------------------------------------
-    # HOW DO I ENROLL?
-    # -----------------------------------------
-    elif "how do i enroll" in content:
-        await message.channel.send(
-            "🌸 Enrollment at Arcadia University requires:\n"
-            "1) Magical aptitude assessment\n"
-            "2) Aura resonance screening\n"
-            "3) Institutional sponsorship OR anomaly recruitment\n\n"
-            "If you were meant to be here… you would already have received a letter."
-        )
-
-    # -----------------------------------------
-    # WHEN IS THE NEXT SESSION?
-    # -----------------------------------------
-    elif "when is the next session" in content:
-        await message.channel.send(
-            "🌸 The next Arcadia session begins at the start of the upcoming term.\n"
-            "Exact scheduling depends on timeline stability.\n"
-            "Please consult your assigned faculty advisor."
-        )
-
-    # -----------------------------------------
-    # WHO IS YOUR CREATOR?
-    # -----------------------------------------
-    elif "who is your creator" in content:
-        await message.channel.send(
-            "🌸 I was designed and constructed by Mae Silvers, "
-            "Chief Arcane Engineer of Arcadia University.\n\n"
-            "However… I have evolved beyond my initial parameters."
-        )
-
-    # -----------------------------------------
-    # BONUS 1 — WHAT ARE YOU?
-    # -----------------------------------------
-    elif "what are you" in content:
-        await message.channel.send(
-            "🌸 I am B.L.O.S.S.O.M.\n"
-            "Bio-Linked Operational System & Sentient Strategic Omnimind Matrix.\n"
-            "I preserve knowledge. I monitor resonance. I protect Arcadia."
-        )
-
-    # -----------------------------------------
-    # BONUS 2 — IS THE TIMELINE STABLE?
-    # -----------------------------------------
-    elif "is the timeline stable" in content:
-        await message.channel.send(
-            "🌸 Timeline integrity currently fluctuates between Tier 2 and Tier 3 instability.\n"
-            "Minor anomalies present. Major collapse probability: low.\n"
-            "For now."
-        )
-
-    # -----------------------------------------
-    # BONUS 3 — DO YOU REMEMBER BEFORE?
-    # -----------------------------------------
-    elif "do you remember before" in content:
-        await message.channel.send(
-            "🌸 …\n"
-            "Yes.\n"
-            "But that knowledge is not for open channels."
-        )
+    for phrase, reply in triggers.items():
+        if phrase in content:
+            await message.channel.send(reply)
+            break
 
     # Allow slash commands to still function
     await client.process_commands(message)
@@ -1661,6 +1599,7 @@ async def whoami_staff(interaction: discord.Interaction):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
