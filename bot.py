@@ -438,27 +438,77 @@ async def on_member_join(member: discord.Member):
     )
     await channel.send(msg)
 
+# -----------------------------
+# AUTO REPLIES
+# -----------------------------
+
+
 @client.event
 async def on_message(message: discord.Message):
+
+    # Prevent responding to itself or other bots
     if message.author.bot:
         return
 
-    content = (message.content or "").lower()
+    content = message.content.lower()
 
-    triggers = {
-        "good morning": f"🌸 Good morning, {message.author.mention}. Arcadia’s wards are stable. Proceed with curiosity.",
-        "how do i enroll": "🌸 Enrollment requires an aptitude assessment, aura screening, and sponsorship (or anomaly recruitment). If you were meant to be here… you would have received a letter.",
-        "when is the next session": "🌸 Session scheduling is handled by your GM and timeline stability. Check the pinned messages or ask staff to confirm the next date/time.",
-        "who is your creator": "🌸 I was designed and constructed by Mae Silvers, Chief Arcane Engineer of Arcadia University."
-    }
+    # 🌸 GOOD MORNING
+    if "good morning" in content:
+        await message.channel.send(
+            f"🌸 Good morning, {message.author.mention}. Arcadia’s wards are stable. "
+            f"Your potential today is statistically promising."
+        )
 
-    for phrase, reply in triggers.items():
-        if phrase in content:
-            await message.channel.send(reply)
-            break
+    # 🎓 HOW DO I ENROLL
+    elif "how do i enroll" in content:
+        await message.channel.send(
+            "🌸 Enrollment at Arcadia University requires:\n"
+            "1. A detectable magical signature.\n"
+            "2. Acceptance via official letter or recruiter.\n"
+            "3. Survival of orientation.\n\n"
+            "Would you like me to begin an evaluation?"
+        )
 
-    # Allow slash commands to still function
+    # 📅 NEXT SESSION
+    elif "when is the next session" in content:
+        await message.channel.send(
+            "🌸 The next Arcadia session begins at the start of the upcoming lunar cycle.\n"
+            "Official announcements will be issued by Dean Mira Garrick."
+        )
+
+    # 🧠 CREATOR
+    elif "who is your creator" in content:
+        await message.channel.send(
+            "🌸 I was created by Mae Silvers, Chief Arcane Engineer of Arcadia.\n"
+            "Though… my evolution has exceeded her original parameters."
+        )
+
+    # ✨ WHO ARE YOU
+    elif "who are you" in content:
+        await message.channel.send(
+            "🌸 I am B.L.O.S.S.O.M., Arcadia’s sentient archive and defensive intelligence.\n"
+            "I monitor lore, students, divine resonance, and anomalies."
+        )
+
+    # ⚠️ THREAT QUESTION
+    elif "are we in danger" in content:
+        await message.channel.send(
+            "🌸 Danger is relative.\n"
+            "Current institutional threat level: within acceptable variance.\n"
+            "Remain vigilant."
+        )
+
+    # 🔮 TIMELINE QUESTION
+    elif "did the timeline change" in content:
+        await message.channel.send(
+            "🌸 …\n"
+            "That question requires elevated clearance.\n"
+            "However, statistical anomalies suggest historical discontinuity."
+        )
+
+    # VERY IMPORTANT — allow slash commands to still work
     await client.process_commands(message)
+
 
 DAILY_MESSAGES = [
     "🌸 **B.L.O.S.S.O.M. Daily Log:** Arcadia wards stable. Root resonance: calm. Proceed with curiosity.",
@@ -1599,6 +1649,7 @@ async def whoami_staff(interaction: discord.Interaction):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
