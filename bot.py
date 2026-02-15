@@ -475,7 +475,7 @@ async def helpblossom(interaction: discord.Interaction):
         "- `/whois user:@user` — View which student is assigned to a user\n"
         "- `/student_add ...` *(admin)* — Add or update a student profile\n"
         "- `/student_note key:<student_id|name> note:<text>` *(admin)* — Append a note to a student\n\n"
-       
+
         "**Faculty**\n"
         "- `/faculty <faculty_id|name|title|department>` — View a faculty profile\n"
         "- `/faculty_list [department]` — List faculty (optional department filter)\n"
@@ -499,7 +499,12 @@ async def helpblossom(interaction: discord.Interaction):
         "- `/ping_dorm dorm:<name> message:<text>` *(admin)* — Mention the dorm role by dorm name\n"
     )
 
-    await interaction.response.send_message(msg, ephemeral=True)
+    # Discord hard limit is 2000 chars. Send in safe chunks.
+    parts = [msg[i:i+1800] for i in range(0, len(msg), 1800)]
+
+    await interaction.response.send_message(parts[0], ephemeral=True)
+    for p in parts[1:]:
+        await interaction.followup.send(p, ephemeral=True)
 
 
 
@@ -1488,6 +1493,7 @@ async def whoami_staff(interaction: discord.Interaction):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
