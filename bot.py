@@ -11,6 +11,9 @@ import discord
 from discord import app_commands
 from dotenv import load_dotenv
 
+import asyncio
+from datetime import datetime, timezone
+import random
 
 # -----------------------------
 # CONFIG / FILE PATHS
@@ -519,7 +522,88 @@ async def on_message(message: discord.Message):
     # Allow slash commands to still function
     await client.process_commands(message)
 
+DAILY_MESSAGES = [
+    "🌸 **B.L.O.S.S.O.M. Daily Log:** Arcadia wards stable. Root resonance: calm. Proceed with curiosity.",
+    "🌸 **Morning Scan Complete:** Stress markers within acceptable range. Hydrate. Study. Survive.",
+    "🌸 **Notice:** Unauthorized whispers detected near the Hollow Atlas. If you hear your name in an empty hall… report it.",
+    "🌸 **Reminder:** The Weave rewards discipline. Spellwork is not a vibe. It is architecture.",
+    "🌸 **Anomaly Forecast:** Low. But never zero. Keep your gauntlet synced and your eyes open.",
+    "🌸 **Campus Pulse:** Someone is lying to themselves today. I recommend honesty. It’s cheaper than a curse."
+]
 
+def ensure_config_keys(cfg: dict) -> dict:
+    changed = False
+    if "daily_channel_id" not in cfg:
+        cfg["daily_channel_id"] = None
+        changed = True
+    if "last_daily_date_utc" not in cfg:
+        cfg["last_daily_date_utc"] = None
+        changed = True
+    if changed:
+        save_config(cfg)
+    return cfg
+
+async def daily_speak_loop():
+    await client.wait_until_ready()
+
+    while not client.is_closed():
+        try:
+            cfg = ensure_config_keys(load_config())
+
+            # Use UTC date to avoid timezone headaches on hosts
+            today = datetime.now(timezone.utc).date().isoformat()
+            last = cfg.get("last_daily_date_utc")
+
+            if last != today:
+                # Choose a channel:
+                # 1) daily_channel_id if set
+                # 2) welcome_channel_id if set
+                # 3) guild system channel (fallback)
+                channel = None
+
+                channel_id = cfg.get("daily_channel_id") or cfg.get("welcome_channel_id")
+
+                # Find a channel across all guilds (first match)
+                if isinstance(channel_id, int):
+                    for g in client.guilds:
+                        ch = g.get_channel(channel_id)
+                        if ch:
+                            channel = ch
+                            break
+
+                # Final fallback: first guild's system channel
+                if channel is None and client.guilds:
+                    channel = client.guilds[0].system_channel
+
+                if channel is not None:
+                    await channel.send(random.choice(DAILY_MESSAGES))
+                    cfg["last_daily_date_utc"] = today
+                    save_config(cfg)
+
+        except Exception as e:
+            print(f"[DAILY SPEAK ERROR] {e}")
+
+        await asyncio.sleep(DAILY_CHECK_MINUTES * 60)
+
+@tree.command(name="set_daily_channel", description="Set the channel Blossom speaks in once per day (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(channel="Pick the channel for Blossom's daily message.")
+async def set_daily_channel(interaction: discord.Interaction, channel: discord.TextChannel):
+    # Use your preferred admin check:
+    # if not is_admin(interaction):
+    # or if not is_bot_admin(interaction):
+    if not is_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied. Admin permissions required.", ephemeral=True)
+        return
+
+    cfg = ensure_config_keys(load_config())
+    cfg["daily_channel_id"] = channel.id
+    save_config(cfg)
+
+    await interaction.response.send_message(
+        f"🌸 Daily message channel set to {channel.mention}.",
+        ephemeral=True
+    )
+    
 # -----------------------------
 # SLASH COMMANDS — CORE
 # -----------------------------
@@ -1577,6 +1661,7 @@ async def whoami_staff(interaction: discord.Interaction):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
