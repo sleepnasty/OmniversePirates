@@ -598,6 +598,11 @@ async def ping(interaction: discord.Interaction):
     await interaction.response.send_message("🌸 B.L.O.S.S.O.M. online. Systems stable.")
 
 
+# ✅ Replace /helpblossom with this UPDATED EMBED menu (includes auto-replies + DM commands + admin mgmt)
+# Notes:
+# - Discord doesn't support true clickable command links, but backticked commands are copy-friendly.
+# - This stays comfortably within embed field limits.
+
 @tree.command(name="helpblossom", description="Show B.L.O.S.S.O.M. command list.", guild=TEST_GUILD)
 async def helpblossom(interaction: discord.Interaction):
     embed = discord.Embed(
@@ -605,7 +610,8 @@ async def helpblossom(interaction: discord.Interaction):
         description=(
             "Arcadia University’s sentient archive & campus intelligence.\n"
             "Use the commands below — *some are admin-only.*\n\n"
-            "**Tip:** Start typing `/` then the command name to autocomplete."
+            "**Tip:** Type `/` then a command name to autocomplete.\n"
+            "**Note:** Auto-replies trigger on certain phrases in chat."
         )
     )
 
@@ -693,12 +699,43 @@ async def helpblossom(interaction: discord.Interaction):
         inline=False
     )
 
-    # Optional footer for vibe + clarity
+    embed.add_field(
+        name="📩 Direct Messages (DM)",
+        value=(
+            "`/dm_me` — Get a private Blossom message\n"
+            "`/dm_user` *(admin)* — DM a user\n"
+            "`/dm_student` *(admin)* — DM a student by ID/name"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="🛡 Bot Administration",
+        value=(
+            "`/add_admin` *(server admin)* — Grant Blossom admin access\n"
+            "`/remove_admin` *(server admin)* — Revoke Blossom admin access"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="💬 Auto-Replies (Chat Triggers)",
+        value=(
+            "Blossom auto-responds (case-insensitive) when messages include:\n"
+            "- **good morning**\n"
+            "- **how do i enroll**\n"
+            "- **when is the next session**\n"
+            "- **who is your creator**\n"
+            "- **who are you**\n"
+            "- **are we in danger**\n"
+            "- **did the timeline change**"
+        ),
+        inline=False
+    )
+
     embed.set_footer(text="🌸 Preserve Arcadia. Protect students. Maintain balance.")
 
     await interaction.response.send_message(embed=embed, ephemeral=True)
-
-
 
 # -----------------------------
 # SLASH COMMANDS — WELCOME
@@ -1678,6 +1715,66 @@ async def whoami_staff(interaction: discord.Interaction):
         ephemeral=True
     )
 
+# -----------------------------
+# SLASH COMMANDS — STUDENTS
+# -----------------------------
+
+@tree.command(name="dm_user", description="Send a direct message to a user (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(user="Select user", message="Message to send")
+async def dm_user(interaction: discord.Interaction, user: discord.Member, message: str):
+
+    if not is_bot_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied.", ephemeral=True)
+        return
+
+    try:
+        await user.send(f"🌸 **Message from B.L.O.S.S.O.M.**\n\n{message}")
+        await interaction.response.send_message(f"Message sent to {user.mention}.", ephemeral=True)
+    except:
+        await interaction.response.send_message("🌸 Unable to send DM. User may have DMs disabled.", ephemeral=True)
+
+@tree.command(name="dm_student", description="DM a student by student ID (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(key="Student ID or name", message="Message to send")
+async def dm_student(interaction: discord.Interaction, key: str, message: str):
+
+    if not is_bot_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied.", ephemeral=True)
+        return
+
+    payload = load_students()
+    s = find_student(payload, key)
+
+    if not s or not s.get("discord_user_id"):
+        await interaction.response.send_message("🌸 Student not assigned to a Discord user.", ephemeral=True)
+        return
+
+    member = interaction.guild.get_member(int(s["discord_user_id"]))
+
+    if not member:
+        await interaction.response.send_message("🌸 Assigned user not found.", ephemeral=True)
+        return
+
+    try:
+        await member.send(
+            f"🌸 **Gauntlet Notification for {s['name']}**\n\n{message}"
+        )
+        await interaction.response.send_message("DM sent.", ephemeral=True)
+    except:
+        await interaction.response.send_message("🌸 User has DMs disabled.", ephemeral=True)
+
+@tree.command(name="dm_me", description="Receive a private message from Blossom.", guild=TEST_GUILD)
+@app_commands.describe(message="Message request")
+async def dm_me(interaction: discord.Interaction, message: str):
+
+    try:
+        await interaction.user.send(
+            f"🌸 **Private Blossom Channel**\n\nYou requested:\n{message}\n\nI am listening."
+        )
+        await interaction.response.send_message("Check your DMs.", ephemeral=True)
+    except:
+        await interaction.response.send_message("🌸 Unable to DM you. Enable DMs from server members.", ephemeral=True)
+
+
 
 # -----------------------------
 # RUN
@@ -1685,6 +1782,7 @@ async def whoami_staff(interaction: discord.Interaction):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
