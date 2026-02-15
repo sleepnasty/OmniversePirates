@@ -506,8 +506,6 @@ async def on_message(message: discord.Message):
             "However, statistical anomalies suggest historical discontinuity."
         )
 
-    # VERY IMPORTANT — allow slash commands to still work
-    await client.process_commands(message)
 
 
 DAILY_MESSAGES = [
@@ -1687,6 +1685,7 @@ async def whoami_staff(interaction: discord.Interaction):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
