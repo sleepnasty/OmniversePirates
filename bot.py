@@ -602,65 +602,103 @@ async def ping(interaction: discord.Interaction):
 
 @tree.command(name="helpblossom", description="Show B.L.O.S.S.O.M. command list.", guild=TEST_GUILD)
 async def helpblossom(interaction: discord.Interaction):
-    msg = (
-        "**🌸 B.L.O.S.S.O.M. Commands**\n\n"
-
-        "**Core**\n"
-        "- `/ping` — Status check\n"
-        "- `/helpblossom` — Show this menu\n\n"
-
-        "**Welcome System**\n"
-        "- `/set_welcome_channel channel:#welcome` *(admin)* — Set join announcement channel\n"
-        "- `/get_welcome_channel` — Show current welcome channel\n"
-        "- `/welcome_test` *(admin)* — Send a test welcome message\n\n"
-
-        "**Lore & Archive**\n"
-        "- `/lore [section]` — Read lore by section keyword or numeral\n"
-        "- `/lore_index` — List all lore sections\n"
-        "- `/search <query>` — Search lore database\n"
-        "- `/timeline` — Quick access: Garrician historical timeline\n"
-        "- `/pantheon` — Quick access: Garrician pantheon\n"
-        "- `/factions` — Quick access: factions overview\n"
-        "- `/dorms` — Housing references from lore\n\n"
-
-        "**Students (Profiles & Linking)**\n"
-        "- `/student <student_id|name>` — View a student profile\n"
-        "- `/student_list [dorm]` — List students (optional dorm filter)\n"
-        "- `/assign_student user:@user key:<student_id|name>` *(admin)* — Link a Discord user to a student\n"
-        "- `/whoami` — View your assigned student profile\n"
-        "- `/whois user:@user` — View which student is assigned to a user\n"
-        "- `/student_add ...` *(admin)* — Add or update a student profile\n"
-        "- `/student_note key:<student_id|name> note:<text>` *(admin)* — Append a note to a student\n\n"
-
-        "**Faculty**\n"
-        "- `/faculty <faculty_id|name|title|department>` — View a faculty profile\n"
-        "- `/faculty_list [department]` — List faculty (optional department filter)\n"
-        "- `/assign_faculty user:@user key:<faculty_id|name>` *(admin)* — Link a Discord user to faculty\n"
-        "- `/whois_faculty user:@user` — See which faculty is assigned to a user\n"
-        "- `/whoami_staff` — View your assigned faculty profile\n"
-        "- `/faculty_add ...` *(admin)* — Add or update a faculty profile\n"
-        "- `/faculty_note key:<faculty_id|name> note:<text>` *(admin)* — Append a note to faculty\n"
-        "- `/staff_scan key:<faculty_id|name|department>` — Divine resonance + threat scan for faculty\n\n"
-
-        "**Diagnostics & Intelligence**\n"
-        "- `/gauntlet_status` — Run gauntlet diagnostics\n"
-        "- `/risk_report key:<student_id|name>` — Composite risk analysis\n"
-        "- `/divine_scan key:<student_id|name>` — Divine resonance + signature scan\n"
-        "- `/rewrite_check key:<student_id|name>` — Timeline sensitivity analysis\n"
-        "- `/threat_level` — Current Arcadia institutional threat tier\n"
-        "- `/anomaly_report` — Generate an anomaly alert (auto-mentions assigned student)\n\n"
-
-        "**Broadcast / Role Mentions**\n"
-        "- `/ping_role role:@role message:<text>` *(admin)* — Mention a role with a message\n"
-        "- `/ping_dorm dorm:<name> message:<text>` *(admin)* — Mention the dorm role by dorm name\n"
+    embed = discord.Embed(
+        title="🌸 B.L.O.S.S.O.M. Command Menu",
+        description=(
+            "Arcadia University’s sentient archive & campus intelligence.\n"
+            "Use the commands below — *some are admin-only.*\n\n"
+            "**Tip:** Start typing `/` then the command name to autocomplete."
+        )
     )
 
-    # Discord hard limit is 2000 chars. Send in safe chunks.
-    parts = [msg[i:i+1800] for i in range(0, len(msg), 1800)]
+    embed.add_field(
+        name="🧠 Core",
+        value=(
+            "`/ping` — Status check\n"
+            "`/helpblossom` — Show this menu"
+        ),
+        inline=False
+    )
 
-    await interaction.response.send_message(parts[0], ephemeral=True)
-    for p in parts[1:]:
-        await interaction.followup.send(p, ephemeral=True)
+    embed.add_field(
+        name="👋 Welcome System",
+        value=(
+            "`/set_welcome_channel` *(admin)* — Set join announcement channel\n"
+            "`/get_welcome_channel` — Show current welcome channel\n"
+            "`/welcome_test` *(admin)* — Send a test welcome message"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="📚 Lore & Archive",
+        value=(
+            "`/lore` — Read lore by section\n"
+            "`/lore_index` — List lore sections\n"
+            "`/search` — Search lore database\n"
+            "`/timeline` — Garrician historical timeline\n"
+            "`/pantheon` — Garrician pantheon\n"
+            "`/factions` — Factions overview\n"
+            "`/dorms` — Housing references"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="🎓 Students",
+        value=(
+            "`/student` — View a student profile\n"
+            "`/student_list` — List students (optional dorm filter)\n"
+            "`/assign_student` *(admin)* — Link Discord user → student\n"
+            "`/whoami` — View your assigned student\n"
+            "`/whois` — View a user’s assigned student\n"
+            "`/student_add` *(admin)* — Add/update a student\n"
+            "`/student_note` *(admin)* — Add a student note"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="🏛 Faculty / Staff",
+        value=(
+            "`/faculty` — View a faculty profile\n"
+            "`/faculty_list` — List faculty (optional department filter)\n"
+            "`/assign_faculty` *(admin)* — Link Discord user → faculty\n"
+            "`/whois_faculty` — View a user’s assigned faculty\n"
+            "`/whoami_staff` — View your assigned faculty profile\n"
+            "`/faculty_add` *(admin)* — Add/update faculty\n"
+            "`/faculty_note` *(admin)* — Add a faculty note\n"
+            "`/staff_scan` — Resonance + threat scan"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="🛰 Diagnostics & Intelligence",
+        value=(
+            "`/gauntlet_status` — Gauntlet diagnostics\n"
+            "`/risk_report` — Composite student risk analysis\n"
+            "`/divine_scan` — Divine resonance scan\n"
+            "`/rewrite_check` — Timeline sensitivity analysis\n"
+            "`/threat_level` — Institutional threat tier\n"
+            "`/anomaly_report` — Generate anomaly alert"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="📣 Broadcast / Role Mentions",
+        value=(
+            "`/ping_role` *(admin)* — Mention a role with a message\n"
+            "`/ping_dorm` *(admin)* — Mention dorm role by name"
+        ),
+        inline=False
+    )
+
+    # Optional footer for vibe + clarity
+    embed.set_footer(text="🌸 Preserve Arcadia. Protect students. Maintain balance.")
+
+    await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
 
@@ -1649,6 +1687,7 @@ async def whoami_staff(interaction: discord.Interaction):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
