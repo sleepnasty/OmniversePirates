@@ -598,93 +598,88 @@ async def ping(interaction: discord.Interaction):
     await interaction.response.send_message("🌸 B.L.O.S.S.O.M. online. Systems stable.")
 
 
-# ✅ Replace /helpblossom with this UPDATED EMBED menu (includes auto-replies + DM commands + admin mgmt)
-# Notes:
-# - Discord doesn't support true clickable command links, but backticked commands are copy-friendly.
-# - This stays comfortably within embed field limits.
+# ----------------------------
+# MULTI-PAGE HELP UI
+# ----------------------------
 
-@tree.command(name="helpblossom", description="Show B.L.O.S.S.O.M. command list.", guild=TEST_GUILD)
-async def helpblossom(interaction: discord.Interaction):
-    embed = discord.Embed(
-        title="🌸 B.L.O.S.S.O.M. Command Menu",
+def _help_embeds() -> list[discord.Embed]:
+    base_color = 0xFF69B4
+
+    e0 = discord.Embed(
+        title="🌸 B.L.O.S.S.O.M. Help — Core",
         description=(
             "Arcadia University’s sentient archive & campus intelligence.\n"
-            "Use the commands below — *some are admin-only.*\n\n"
-            "**Tip:** Type `/` then a command name to autocomplete.\n"
-            "**Note:** Auto-replies trigger on certain phrases in chat."
-        )
-    )
-
-    embed.add_field(
-        name="🧠 Core",
-        value="`/ping` — Status check\n`/helpblossom` — Show this menu",
-        inline=False
-    )
-
-    embed.add_field(
-        name="👋 Welcome System",
-        value=(
-            "`/set_welcome_channel` *(admin)* — Set join announcement channel\n"
-            "`/get_welcome_channel` — Show current welcome channel\n"
-            "`/welcome_test` *(admin)* — Send a test welcome message"
+            "Use the buttons below to navigate categories.\n\n"
+            "**Tip:** Type `/` then a command name to autocomplete."
         ),
-        inline=False
+        color=base_color
     )
+    e0.add_field(name="🧠 Core", value="`/ping` — Status check\n`/helpblossom` — This menu", inline=False)
+    e0.set_footer(text="Page 1/9 • Preserve Arcadia. Protect students. Maintain balance.")
 
-    embed.add_field(
-        name="📣 Announcements",
+    e1 = discord.Embed(title="📣 Announcements", color=base_color)
+    e1.add_field(
+        name="Broadcast Tools",
         value=(
             "`/announce` *(admin)* — Official Blossom announcement (embed)\n"
-            "`/emergency_alert` *(admin)* — High-priority emergency broadcast"
+            "`/emergency_alert` *(admin)* — High-priority campus alert"
         ),
         inline=False
     )
+    e1.set_footer(text="Page 2/9")
 
-    embed.add_field(
-        name="📚 Lore & Archive",
+    e2 = discord.Embed(title="📚 Lore & Archive", color=base_color)
+    e2.add_field(
+        name="Archive Access",
         value=(
             "`/lore` — Read lore by section\n"
             "`/lore_index` — List lore sections\n"
             "`/search` — Search lore database\n"
-            "`/timeline` — Garrician historical timeline\n"
+            "`/timeline` — Garrician timeline\n"
             "`/pantheon` — Garrician pantheon\n"
-            "`/factions` — Factions overview\n"
-            "`/dorms` — Housing references"
+            "`/factions` — Faction overview\n"
+            "`/dorms` — Housing reference"
         ),
         inline=False
     )
+    e2.set_footer(text="Page 3/9")
 
-    embed.add_field(
-        name="🎓 Students",
+    e3 = discord.Embed(title="🎓 Students", color=base_color)
+    e3.add_field(
+        name="Student Registry",
         value=(
-            "`/student` — View a student profile\n"
+            "`/student` — View student profile\n"
             "`/student_list` — List students (optional dorm filter)\n"
             "`/assign_student` *(admin)* — Link Discord user → student\n"
             "`/whoami` — View your assigned student\n"
             "`/whois` — View a user’s assigned student\n"
-            "`/student_add` *(admin)* — Add/update a student\n"
-            "`/student_note` *(admin)* — Add a student note"
+            "`/student_add` *(admin)* — Add/update student\n"
+            "`/student_note` *(admin)* — Add student note"
         ),
         inline=False
     )
+    e3.set_footer(text="Page 4/9")
 
-    embed.add_field(
-        name="🏛 Faculty / Staff",
+    e4 = discord.Embed(title="🏛 Faculty / Staff", color=base_color)
+    e4.add_field(
+        name="Faculty Registry",
         value=(
-            "`/faculty` — View a faculty profile\n"
+            "`/faculty` — View faculty profile\n"
             "`/faculty_list` — List faculty (optional department filter)\n"
             "`/assign_faculty` *(admin)* — Link Discord user → faculty\n"
             "`/whois_faculty` — View a user’s assigned faculty\n"
             "`/whoami_staff` — View your assigned faculty profile\n"
             "`/faculty_add` *(admin)* — Add/update faculty\n"
-            "`/faculty_note` *(admin)* — Add a faculty note\n"
+            "`/faculty_note` *(admin)* — Add faculty note\n"
             "`/staff_scan` — Resonance + threat scan"
         ),
         inline=False
     )
+    e4.set_footer(text="Page 5/9")
 
-    embed.add_field(
-        name="🛰 Diagnostics & Intelligence",
+    e5 = discord.Embed(title="🛰 Diagnostics & Intelligence", color=base_color)
+    e5.add_field(
+        name="Gauntlet + Threat Tools",
         value=(
             "`/gauntlet_status` — Gauntlet diagnostics\n"
             "`/risk_report` — Composite student risk analysis\n"
@@ -695,54 +690,135 @@ async def helpblossom(interaction: discord.Interaction):
         ),
         inline=False
     )
+    e5.set_footer(text="Page 6/9")
 
-    embed.add_field(
-        name="📣 Broadcast / Role Mentions",
+    e6 = discord.Embed(title="🖼 Media Archive", color=base_color)
+    e6.add_field(
+        name="Images",
         value=(
-            "`/ping_role` *(admin)* — Mention a role with a message\n"
-            "`/ping_dorm` *(admin)* — Mention dorm role by name"
+            "`/upload_image` *(admin)* — Upload image to archive\n"
+            "`/pic` — Retrieve image by name\n"
+            "`/image_list` — List archived images"
         ),
         inline=False
     )
+    e6.set_footer(text="Page 7/9")
 
-    embed.add_field(
-        name="📩 Direct Messages (DM)",
+    e7 = discord.Embed(title="📩 DM + 🛡 Administration", color=base_color)
+    e7.add_field(
+        name="Direct Messaging",
         value=(
-            "`/dm_me` — Get a private Blossom message\n"
+            "`/dm_me` — Receive a private Blossom message\n"
             "`/dm_user` *(admin)* — DM a user\n"
             "`/dm_student` *(admin)* — DM a student by ID/name"
         ),
         inline=False
     )
-
-    embed.add_field(
-        name="🛡 Bot Administration",
+    e7.add_field(
+        name="Admin Tools",
         value=(
             "`/add_admin` *(server admin)* — Grant Blossom admin access\n"
-            "`/remove_admin` *(server admin)* — Revoke Blossom admin access"
+            "`/remove_admin` *(server admin)* — Revoke Blossom admin access\n"
+            "`/ping_role` *(admin)* — Mention a role with a message\n"
+            "`/ping_dorm` *(admin)* — Mention dorm role by name"
         ),
         inline=False
     )
+    e7.set_footer(text="Page 8/9")
 
-    embed.add_field(
-        name="💬 Auto-Replies (Chat Triggers)",
+    e8 = discord.Embed(title="💬 Auto-Replies (Chat Triggers)", color=base_color)
+    e8.add_field(
+        name="Blossom auto-responds when messages include (case-insensitive):",
         value=(
-            "Blossom auto-responds (case-insensitive) when messages include:\n"
-            "- **good morning**\n"
-            "- **how do i enroll**\n"
-            "- **when is the next session**\n"
-            "- **who is your creator**\n"
-            "- **who are you**\n"
-            "- **are we in danger**\n"
-            "- **did the timeline change**"
+            "• good morning\n"
+            "• how do i enroll\n"
+            "• when is the next session\n"
+            "• who is your creator\n"
+            "• who are you\n"
+            "• are we in danger\n"
+            "• did the timeline change"
         ),
         inline=False
     )
+    e8.add_field(
+        name="Notes",
+        value="Server auto-replies require **Message Content Intent** enabled in Developer Portal + code.",
+        inline=False
+    )
+    e8.set_footer(text="Page 9/9")
 
-    embed.set_footer(text="🌸 Preserve Arcadia. Protect students. Maintain balance.")
+    return [e0, e1, e2, e3, e4, e5, e6, e7, e8]
 
-    await interaction.response.send_message(embed=embed, ephemeral=True)
 
+class HelpView(discord.ui.View):
+    def __init__(self, author_id: int):
+        super().__init__(timeout=120)  # 2 minutes
+        self.author_id = author_id
+        self.pages = _help_embeds()
+        self.index = 0
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        # Only the user who invoked /helpblossom can use the buttons
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message(
+                "🌸 This help menu belongs to someone else. Run `/helpblossom` to open your own.",
+                ephemeral=True
+            )
+            return False
+        return True
+
+    def _button_state(self):
+        self.first.disabled = self.index == 0
+        self.prev.disabled = self.index == 0
+        self.next.disabled = self.index == len(self.pages) - 1
+        self.last.disabled = self.index == len(self.pages) - 1
+        self.page_label.label = f"{self.index + 1}/{len(self.pages)}"
+
+    async def _update(self, interaction: discord.Interaction):
+        self._button_state()
+        await interaction.response.edit_message(embed=self.pages[self.index], view=self)
+
+    @discord.ui.button(label="⏮", style=discord.ButtonStyle.secondary)
+    async def first(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.index = 0
+        await self._update(interaction)
+
+    @discord.ui.button(label="◀", style=discord.ButtonStyle.secondary)
+    async def prev(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.index = max(0, self.index - 1)
+        await self._update(interaction)
+
+    @discord.ui.button(label="1/9", style=discord.ButtonStyle.primary, disabled=True)
+    async def page_label(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # Disabled label button, no action
+        pass
+
+    @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary)
+    async def next(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.index = min(len(self.pages) - 1, self.index + 1)
+        await self._update(interaction)
+
+    @discord.ui.button(label="⏭", style=discord.ButtonStyle.secondary)
+    async def last(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.index = len(self.pages) - 1
+        await self._update(interaction)
+
+    async def on_timeout(self):
+        # Disable buttons after timeout
+        for item in self.children:
+            if isinstance(item, discord.ui.Button):
+                item.disabled = True
+
+
+@tree.command(name="helpblossom", description="Multi-page B.L.O.S.S.O.M. help menu.", guild=TEST_GUILD)
+async def helpblossom(interaction: discord.Interaction):
+    view = HelpView(author_id=interaction.user.id)
+    view._button_state()
+    await interaction.response.send_message(
+        embed=view.pages[view.index],
+        view=view,
+        ephemeral=True
+    )
 # -----------------------------
 # SLASH COMMANDS — WELCOME
 # -----------------------------
@@ -1872,12 +1948,111 @@ async def emergency_alert(
         ephemeral=True
     )
 
+IMAGES_PATH = os.path.join(DATA_DIR, "images.json")
+
+def load_images():
+    if not os.path.exists(IMAGES_PATH):
+        return {"images": []}
+    with open(IMAGES_PATH, "r") as f:
+        return json.load(f)
+
+def save_images(data):
+    with open(IMAGES_PATH, "w") as f:
+        json.dump(data, f, indent=4)
+
+@tree.command(name="upload_image", description="Upload an image to Blossom’s archive (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(name="Name for this image", image="Upload the image file")
+async def upload_image(interaction: discord.Interaction, name: str, image: discord.Attachment):
+
+    if not is_bot_admin(interaction):
+        await interaction.response.send_message("🌸 Access denied.", ephemeral=True)
+        return
+
+    if not image.content_type or not image.content_type.startswith("image/"):
+        await interaction.response.send_message("🌸 Please upload a valid image file.", ephemeral=True)
+        return
+
+    data = load_images()
+
+    # Remove duplicate names
+    data["images"] = [img for img in data["images"] if img["name"].lower() != name.lower()]
+
+    data["images"].append({
+        "name": name,
+        "url": image.url,
+        "uploaded_by": interaction.user.id
+    })
+
+    save_images(data)
+
+    await interaction.response.send_message(f"🌸 Image `{name}` uploaded successfully.", ephemeral=True)
+
+@tree.command(name="pic", description="Retrieve an image from Blossom’s archive.", guild=TEST_GUILD)
+@app_commands.describe(name="Image name")
+async def pic(interaction: discord.Interaction, name: str):
+
+    data = load_images()
+
+    for img in data["images"]:
+        if img["name"].lower() == name.lower():
+            embed = discord.Embed(title=f"🌸 {img['name']}")
+            embed.set_image(url=img["url"])
+            await interaction.response.send_message(embed=embed)
+            return
+
+    await interaction.response.send_message("🌸 Image not found.", ephemeral=True)
+
+
+IMAGES_PATH = os.path.join(DATA_DIR, "images.json")
+
+def load_images() -> Dict[str, Any]:
+    if not os.path.exists(IMAGES_PATH):
+        return {"images": []}
+    with open(IMAGES_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+@tree.command(name="image_list", description="List images in Blossom’s archive.", guild=TEST_GUILD)
+@app_commands.describe(filter="Optional: filter by name contains text")
+async def image_list(interaction: discord.Interaction, filter: str = None):
+    data = load_images()
+    images: List[Dict[str, Any]] = data.get("images", [])
+
+    if filter:
+        f = filter.lower().strip()
+        images = [img for img in images if f in (img.get("name", "").lower())]
+
+    if not images:
+        await interaction.response.send_message("🌸 No images found in the archive.", ephemeral=True)
+        return
+
+    # Build a compact list (Discord limits)
+    lines = ["**🌸 Blossom Image Archive**"]
+    for img in images[:50]:
+        name = img.get("name", "unnamed")
+        url = img.get("url", "")
+        # "Clickable formatting": show a plain URL (Discord will auto-link it)
+        lines.append(f"- `{name}` — {url}")
+
+    if len(images) > 50:
+        lines.append(f"\n…and {len(images) - 50} more. Use `filter:` to narrow results.")
+
+    msg = "\n".join(lines)
+
+    # Safety chunking
+    parts = [msg[i:i+1800] for i in range(0, len(msg), 1800)]
+    await interaction.response.send_message(parts[0], ephemeral=True)
+    for p in parts[1:]:
+        await interaction.followup.send(p, ephemeral=True)
+
+
+
 # -----------------------------
 # RUN
 # -----------------------------
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
