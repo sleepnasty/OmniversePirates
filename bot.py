@@ -617,10 +617,7 @@ async def helpblossom(interaction: discord.Interaction):
 
     embed.add_field(
         name="🧠 Core",
-        value=(
-            "`/ping` — Status check\n"
-            "`/helpblossom` — Show this menu"
-        ),
+        value="`/ping` — Status check\n`/helpblossom` — Show this menu",
         inline=False
     )
 
@@ -630,6 +627,15 @@ async def helpblossom(interaction: discord.Interaction):
             "`/set_welcome_channel` *(admin)* — Set join announcement channel\n"
             "`/get_welcome_channel` — Show current welcome channel\n"
             "`/welcome_test` *(admin)* — Send a test welcome message"
+        ),
+        inline=False
+    )
+
+    embed.add_field(
+        name="📣 Announcements",
+        value=(
+            "`/announce` *(admin)* — Official Blossom announcement (embed)\n"
+            "`/emergency_alert` *(admin)* — High-priority emergency broadcast"
         ),
         inline=False
     )
@@ -1775,6 +1781,96 @@ async def dm_me(interaction: discord.Interaction, message: str):
         await interaction.response.send_message("🌸 Unable to DM you. Enable DMs from server members.", ephemeral=True)
 
 
+@tree.command(name="announce", description="Make an official Arcadia announcement through Blossom (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(
+    title="Announcement title",
+    message="Main announcement message",
+    channel="Channel to post in",
+    role="Optional role to mention"
+)
+async def announce(
+    interaction: discord.Interaction,
+    title: str,
+    message: str,
+    channel: discord.TextChannel,
+    role: discord.Role = None
+):
+
+    if not is_bot_admin(interaction):
+        await interaction.response.send_message(
+            "🌸 Access denied. Blossom admin required.",
+            ephemeral=True
+        )
+        return
+
+    embed = discord.Embed(
+        title=f"🌸 {title}",
+        description=message,
+        color=0xFF69B4  # Blossom pink
+    )
+
+    embed.set_footer(text="Official Arcadia University Announcement")
+    embed.set_author(name="B.L.O.S.S.O.M.")
+
+    mention_text = role.mention if role else ""
+
+    await channel.send(content=mention_text, embed=embed)
+
+    await interaction.response.send_message(
+        f"🌸 Announcement sent in {channel.mention}.",
+        ephemeral=True
+    )
+
+@tree.command(name="emergency_alert", description="Send a high-priority Arcadia emergency alert (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(
+    title="Alert title",
+    message="Alert details",
+    channel="Channel to post in",
+    role="Optional role to mention (e.g., @Students)"
+)
+async def emergency_alert(
+    interaction: discord.Interaction,
+    title: str,
+    message: str,
+    channel: discord.TextChannel,
+    role: discord.Role = None
+):
+    if not is_bot_admin(interaction):
+        await interaction.response.send_message(
+            "🌸 Access denied. Blossom admin required.",
+            ephemeral=True
+        )
+        return
+
+    embed = discord.Embed(
+        title=f"🚨 EMERGENCY: {title}",
+        description=message,
+        color=0xFF0000  # Red
+    )
+
+    embed.add_field(
+        name="Immediate Instructions",
+        value=(
+            "• Remain calm.\n"
+            "• Follow staff directions.\n"
+            "• If you are in danger, relocate to the nearest warded zone.\n"
+            "• Do not engage unknown entities.\n"
+            "• Await further instructions from Arcadia leadership."
+        ),
+        inline=False
+    )
+
+    embed.set_author(name="B.L.O.S.S.O.M. — Arcadia Security Network")
+    embed.set_footer(text="Priority: MAXIMUM • Arcadia University Emergency Broadcast")
+
+    mention_text = role.mention if role else "@everyone"
+
+    await channel.send(content=mention_text, embed=embed)
+
+    await interaction.response.send_message(
+        f"🚨 Emergency alert sent in {channel.mention}.",
+        ephemeral=True
+    )
 
 # -----------------------------
 # RUN
@@ -1782,6 +1878,7 @@ async def dm_me(interaction: discord.Interaction, message: str):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
