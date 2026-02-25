@@ -710,7 +710,8 @@ def _help_embeds() -> list[discord.Embed]:
         value=(
             "`/dm_me` — Receive a private Blossom message\n"
             "`/dm_user` *(admin)* — DM a user\n"
-            "`/dm_student` *(admin)* — DM a student by ID/name"
+            "`/dm_student` *(admin)* — DM a student by ID/name\n"
+            "`/dm_all_students` *(admin)* — DM all assigned students (broadcast)"
         ),
         inline=False
     )
@@ -748,7 +749,6 @@ def _help_embeds() -> list[discord.Embed]:
     e8.set_footer(text="Page 9/9")
 
     return [e0, e1, e2, e3, e4, e5, e6, e7, e8]
-
 
 class HelpView(discord.ui.View):
     def __init__(self, author_id: int):
@@ -2044,7 +2044,54 @@ async def image_list(interaction: discord.Interaction, filter: str = None):
     for p in parts[1:]:
         await interaction.followup.send(p, ephemeral=True)
 
+@tree.command(name="dm_all_students", description="DM all assigned students (Admin only).", guild=TEST_GUILD)
+@app_commands.describe(message="Message to send to all students")
+async def dm_all_students(interaction: discord.Interaction, message: str):
 
+    if not is_bot_admin(interaction):
+        await interaction.response.send_message(
+            "🌸 Access denied. Blossom admin required.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.send_message(
+        "🌸 Beginning mass transmission... This may take a moment.",
+        ephemeral=True
+    )
+
+    payload = load_students()
+    students = payload.get("students", [])
+
+    success = 0
+    failed = 0
+
+    for s in students:
+        user_id = s.get("discord_user_id")
+        if not user_id:
+            continue
+
+        member = interaction.guild.get_member(int(user_id))
+        if not member:
+            failed += 1
+            continue
+
+        try:
+            await member.send(
+                f"🌸 **Arcadia University Broadcast**\n\n{message}"
+            )
+            success += 1
+            await asyncio.sleep(1.2)  # prevent rate limit
+        except:
+            failed += 1
+            await asyncio.sleep(1.2)
+
+    await interaction.followup.send(
+        f"🌸 Mass DM complete.\n"
+        f"Successful: {success}\n"
+        f"Failed (DMs closed or left server): {failed}",
+        ephemeral=True
+    )
 
 # -----------------------------
 # RUN
@@ -2052,6 +2099,7 @@ async def image_list(interaction: discord.Interaction, filter: str = None):
 if __name__ == "__main__":
     ensure_data_files()
     client.run(TOKEN)
+
 
 
 
